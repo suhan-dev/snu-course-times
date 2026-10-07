@@ -176,6 +176,32 @@ h3 {
   justify-content: flex-end;
 }
 
+.termPicker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card-bg);
+  padding: 0 8px 0 12px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.termPicker select {
+  width: auto;
+  min-width: 122px;
+  height: 30px;
+  border: 0;
+  background: transparent;
+  padding: 0 24px 0 4px;
+  color: var(--ink);
+  font-weight: 900;
+  box-shadow: none;
+}
+
 .primaryButton,
 .ghostButton,
 .wideButton,
@@ -1292,6 +1318,14 @@ input[type="radio"] {
     width: 100%;
   }
 
+  .termPicker {
+    width: 100%;
+  }
+
+  .termPicker select {
+    flex: 1;
+  }
+
   .primaryButton,
   .ghostButton {
     justify-content: center;
@@ -1466,6 +1500,10 @@ input[type="radio"] {
   .headerActions,
   .primaryButton,
   .ghostButton {
+    width: auto;
+  }
+
+  .termPicker {
     width: auto;
   }
 

@@ -1,15 +1,20 @@
-const rawData = window.SNU_COURSES;
+const termData = window.SNU_COURSE_TERMS || { "2026-2": window.SNU_COURSES };
+const termOrder = (window.SNU_COURSE_TERM_ORDER || Object.keys(termData)).filter((termId) => termData[termId]);
+const termParamName = "t";
+const shareParamName = "s";
+const defaultTermId = termData["2026-winter"] ? "2026-winter" : termOrder[0];
+const activeTermId = resolveInitialTermId();
+const rawData = termData[activeTermId] || termData[defaultTermId];
 const rows = rawData.rows;
 const pageSize = 80;
 const dayLabels = ["월", "화", "수", "목", "금", "토"];
 const startMinute = 8 * 60;
 const endMinute = 22 * 60;
 const fallbackPixelsPerMinute = 0.49;
-const scheduleStorageKey = "snuScheduleState:2026-2";
-const legacyScheduleStorageKey = "snuScheduleKeys";
-const savedSchedulesStorageKey = "snuSavedTimetables:2026-2";
-const themeStorageKey = "snuTheme:2026-2";
-const shareParamName = "s";
+const scheduleStorageKey = `snuScheduleState:${activeTermId}`;
+const legacyScheduleStorageKey = activeTermId === "2026-2" ? "snuScheduleKeys" : `snuScheduleKeys:${activeTermId}`;
+const savedSchedulesStorageKey = `snuSavedTimetables:${activeTermId}`;
+const themeStorageKey = "snuTheme";
 const colorPalette = ["#59b8a8", "#7bbcec", "#ff8e83", "#b9a7ff", "#f3b85d", "#7fc97f", "#f7a6c8", "#58a6d6"];
 const strictCompactQueries = new Set(["전자기"]);
 const englishLectureQueries = new Set(["영강", "영어강의", "영어강좌", "englishlecture", "english"]);
@@ -56,6 +61,9 @@ const els = {
   detailTitle: document.querySelector("#detailTitle"),
   detailList: document.querySelector("#detailList"),
   lastUpdated: document.querySelector("#lastUpdatedText"),
+  termSelect: document.querySelector("#termSelect"),
+  termEyebrow: document.querySelector("#termEyebrow"),
+  excelDownload: document.querySelector("#excelDownloadLink"),
   documentName: document.querySelector("#documentName"),
   documentStatus: document.querySelector("#documentStatus"),
   toast: document.querySelector("#toast"),
@@ -93,6 +101,7 @@ const timeOptions = [
 ];
 
 function setup() {
+  renderTermChrome();
   applyTheme(loadTheme());
   requestDurableStorage();
   renderLastUpdated();
@@ -111,7 +120,7 @@ function setup() {
 
   buildTimeAxis();
 
-  document.querySelectorAll("input, select").forEach((input) => {
+  document.querySelectorAll(".searchPanel input, .searchPanel select").forEach((input) => {
     input.addEventListener("input", () => {
       renderLimit = pageSize;
       applyFilters();
@@ -144,6 +153,7 @@ function setup() {
   els.themeToggle.addEventListener("click", () => {
     applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark", true);
   });
+  els.termSelect?.addEventListener("change", changeTerm);
   els.clearSchedule.addEventListener("click", () => {
     selectedKeys = [];
     selectedKey = visibleRows[0]?.key || "";
@@ -174,6 +184,47 @@ function setup() {
   });
 }
 
+function resolveInitialTermId() {
+  try {
+    const url = new URL(window.location.href);
+    const requested = url.searchParams.get(termParamName);
+    const hasLegacyShare = url.searchParams.has(shareParamName) && !requested;
+    const resolved = termData[requested]
+      ? requested
+      : hasLegacyShare && termData["2026-2"]
+        ? "2026-2"
+        : sessionStorage.getItem("snuActiveTerm");
+    const termId = termData[resolved] ? resolved : defaultTermId;
+    sessionStorage.setItem("snuActiveTerm", termId);
+    return termId;
+  } catch {
+    return defaultTermId;
+  }
+}
+
+function renderTermChrome() {
+  if (els.termSelect) {
+    termOrder.forEach((termId) => {
+      const meta = termData[termId].meta || {};
+      els.termSelect.add(new Option(meta.label || meta.term || termId, termId, false, termId === activeTermId));
+    });
+  }
+  const label = rawData.meta?.label || rawData.meta?.term || activeTermId;
+  if (els.termEyebrow) els.termEyebrow.textContent = `서울대학교 수강편람 · ${label}`;
+  if (els.excelDownload) els.excelDownload.href = rawData.meta?.workbookUrl || "#";
+  document.title = `${label} SNU 시간표 빌더`;
+}
+
+function changeTerm(event) {
+  const nextTermId = event.target.value;
+  if (!termData[nextTermId] || nextTermId === activeTermId) return;
+  persistScheduleState();
+  try {
+    sessionStorage.setItem("snuActiveTerm", nextTermId);
+  } catch {}
+  window.location.reload();
+}
+
 function renderLastUpdated() {
   if (!els.lastUpdated) return;
   const fetchedAt = rawData.meta?.fetchedAt || "";
@@ -197,7 +248,8 @@ async function requestDurableStorage() {
 
 function loadTheme() {
   try {
-    return localStorage.getItem(themeStorageKey) === "dark" ? "dark" : "light";
+    const saved = localStorage.getItem(themeStorageKey) || localStorage.getItem("snuTheme:2026-2");
+    return saved === "dark" ? "dark" : "light";
   } catch {
     return document.documentElement.dataset.theme === "dark" ? "dark" : "light";
   }
@@ -333,6 +385,7 @@ function createScheduleRecord(name, keys = selectedKeys) {
     id: `tt-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
     name: String(name || "내 시간표").trim() || "내 시간표",
     updatedAt: new Date().toISOString(),
+    termId: activeTermId,
     selectedShareHashes: uniqueShareHashesForKeys(validKeys),
     selectedStableIds: validKeys.map((key) => stableCourseId(rowByKey.get(key))),
     selectedKeys: validKeys,
@@ -448,7 +501,8 @@ function persistScheduleState() {
   selectedKeys = validKeys;
   const state = {
     version: 2,
-    term: rawData.meta?.term || "2026 2학기",
+    termId: activeTermId,
+    term: rawData.meta?.term || rawData.meta?.label || activeTermId,
     updatedAt: new Date().toISOString(),
     selectedKeys: validKeys,
     selectedStableIds: validKeys.map((key) => stableCourseId(rowByKey.get(key))),
@@ -725,6 +779,7 @@ function buildShareUrl() {
   url.search = "";
   url.hash = "";
   const hashes = uniqueShareHashesForKeys(selectedKeys);
+  url.searchParams.set(termParamName, activeTermId);
   url.searchParams.set(shareParamName, hashes.join("."));
   return url.toString();
 }
@@ -1278,7 +1333,7 @@ function downloadTimetableImage() {
 
   ctx.fillStyle = "#213044";
   ctx.font = "800 54px system-ui, -apple-system, sans-serif";
-  ctx.fillText("2026-2 SNU 시간표", 72, 92);
+  ctx.fillText(`${rawData.meta?.label || rawData.meta?.term || activeTermId} SNU 시간표`, 72, 92);
   ctx.fillStyle = "#6d7a8d";
   ctx.font = "700 24px system-ui, -apple-system, sans-serif";
   ctx.fillText(`과목 ${items.length}개 · 학점 ${els.creditCount.textContent} · 마지막 업데이트 ${formatUpdatedAt(rawData.meta?.fetchedAt || "")}`, 72, 128);
@@ -1376,7 +1431,7 @@ function downloadTimetableImage() {
 
   const link = document.createElement("a");
   const stamp = new Date().toISOString().slice(0, 10);
-  link.download = `snu-2026-2-timetable-${stamp}.png`;
+  link.download = `snu-${activeTermId}-timetable-${stamp}.png`;
   link.href = canvas.toDataURL("image/png");
   link.click();
 }
