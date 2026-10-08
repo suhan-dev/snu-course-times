@@ -1,0 +1,124 @@
+:root { color-scheme: light; --bg: #fafafa; --surface: #fff; --ink: #292e30; --muted: #737979; --line: #e8eae8; --accent: #397a68; --tint: #edf5f1; --pending: #936b55; --pending-bg: #f5f0ed; --hover: #f9faf8; }
+:root[data-theme="dark"] { color-scheme: dark; --bg: #20272d; --surface: #293239; --ink: #e3e9ed; --muted: #a6b3bb; --line: #3e4b53; --accent: #94c7b8; --tint: #344b46; --pending: #d6ac94; --pending-bg: #493e36; --hover: #303c44; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; font-size: 14px; color: var(--ink); background: var(--bg); letter-spacing: 0; }
+h1, h2, h3, p, dl, dd { margin: 0; }
+button, input, select { font: inherit; color: inherit; }
+button, select { cursor: pointer; }
+a { color: var(--accent); text-decoration: none; }
+button, input, select, .button { border: 1px solid var(--line); background: var(--surface); border-radius: 6px; }
+button:hover, .button:hover { background: var(--hover); }
+button:disabled { cursor: default; opacity: .4; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+svg { width: 18px; height: 18px; flex-shrink: 0; vertical-align: middle; }
+.pageHeader { height: 82px; padding: 16px 28px; display: flex; align-items: center; justify-content: space-between; gap: 16px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.identity, nav, .button { display: flex; align-items: center; gap: 12px; }
+.brandMark { width: 42px; height: 42px; background: var(--tint); color: var(--accent); border-radius: 8px; display: grid; place-items: center; }
+.brandMark svg { width: 24px; height: 24px; }
+h1 { font-size: 23px; display: flex; align-items: center; flex-wrap: wrap; gap: 10px; line-height: 1.3; }
+.termBadge { font-size: 12px; font-weight: 600; padding: 3px 7px; color: var(--accent); background: var(--tint); border-radius: 4px; }
+#lastUpdated { color: var(--muted); font-size: 12px; margin-top: 4px; }
+.button { padding: 9px 12px; justify-content: center; font-weight: 600; font-size: 13px; white-space: nowrap; }
+.iconButton { width: 36px; height: 36px; display: inline-grid; place-items: center; padding: 0; flex-shrink: 0; }
+.workspace { display: grid; grid-template-columns: 260px minmax(0, 1fr); height: calc(100dvh - 82px); max-width: 1800px; margin: auto; }
+.departmentPanel { display: flex; flex-direction: column; min-height: 0; padding: 22px 16px 12px; border-right: 1px solid var(--line); background: var(--surface); }
+.departmentHeading { display: flex; align-items: center; justify-content: space-between; margin: 0 5px 14px; }
+h2 { font-size: 18px; font-weight: 700; }
+.departmentHeading span { color: var(--muted); font-size: 12px; }
+.searchBox { display: flex; align-items: center; gap: 8px; padding: 0 10px; min-width: 0; height: 38px; border: 1px solid var(--line); border-radius: 6px; color: var(--muted); background: var(--surface); }
+.searchBox input { width: 100%; min-width: 0; border: 0; outline: 0; padding: 0; background: transparent; color: var(--ink); font-size: 13px; }
+.searchBox:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+.departmentButton { display: flex; align-items: center; justify-content: space-between; text-align: left; gap: 8px; width: 100%; padding: 10px 9px; border: 0; font-size: 13px; min-height: 42px; }
+.departmentButton > span:first-child { overflow-wrap: anywhere; }
+.departmentButton > span:last-child { font-size: 11px; color: var(--muted); flex-shrink: 0; }
+.departmentButton.active { background: var(--tint); color: var(--accent); font-weight: 700; }
+#allDepartments { margin-top: 12px; }
+.departmentLegend { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); padding: 15px 9px 8px; }
+.departmentList { overflow-y: auto; min-height: 0; scrollbar-width: thin; }
+.departmentList p { padding: 15px 9px; color: var(--muted); }
+.coursePanel { min-width: 0; min-height: 0; display: flex; flex-direction: column; padding: 18px 26px 0; background: var(--surface); }
+.sectionHeading { display: flex; justify-content: space-between; gap: 16px; align-items: center; }
+.sectionHeading h2 { font-size: 21px; overflow-wrap: anywhere; }
+.sectionHeading p { color: var(--muted); font-size: 12px; margin-top: 5px; line-height: 1.5; }
+.sectionHeading a { font-size: 12px; white-space: nowrap; }
+.sectionHeading a svg { width: 13px; height: 13px; }
+.summaryStrip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 12px 0; background: var(--surface); border-block: 1px solid var(--line); }
+.summaryStrip > div { padding: 9px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.summaryStrip > div + div { border-left: 1px solid var(--line); }
+.summaryStrip dt { color: var(--muted); font-size: 12px; display: flex; align-items: center; gap: 6px; }
+.summaryStrip dd { font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.summaryStrip > div:nth-child(2) dd { color: var(--accent); }
+.summaryStrip > div:nth-child(3) dd { color: var(--pending); }
+.statusDot { width: 6px; height: 6px; border-radius: 50%; }
+.statusDot.assigned { background: var(--accent); }
+.statusDot.pending { background: var(--pending); }
+.filterBar { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 120px 36px; gap: 8px; }
+select { width: 100%; height: 38px; padding: 0 9px; font-size: 13px; }
+.listToolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 16px 0 12px; }
+.statusTabs { display: flex; padding: 3px; background: var(--line); border-radius: 6px; }
+.statusTabs button { border: 0; background: transparent; color: var(--muted); border-radius: 4px; font-size: 12px; height: 32px; padding: 0 13px; white-space: nowrap; }
+.statusTabs button.active { background: var(--surface); color: var(--ink); font-weight: 700; }
+.statusTabs span { margin-left: 5px; font-size: 11px; }
+.listActions { display: flex; gap: 8px; }
+.listActions select { width: 110px; height: 36px; }
+.tableScroll { flex: 1; min-height: 0; overflow: auto; background: var(--surface); border: 1px solid var(--line); scrollbar-width: thin; }
+table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 13px; }
+th { position: sticky; top: 0; z-index: 1; background: var(--hover); color: var(--muted); font-size: 11px; text-align: left; font-weight: 600; padding: 9px 10px; border-bottom: 1px solid var(--line); }
+th:nth-child(1) { width: 29%; } th:nth-child(2) { width: 18%; } th:nth-child(3) { width: 13%; } th:nth-child(4) { width: 17%; } th:nth-child(5) { width: 6%; } th:nth-child(6) { width: 17%; }
+td { padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; overflow-wrap: anywhere; line-height: 1.4; }
+tr:last-child td { border-bottom: 0; }
+tbody tr:hover { background: var(--hover); }
+.courseButton { padding: 0; border: 0; background: transparent; color: var(--ink); font-weight: 600; text-align: left; line-height: 1.35; overflow-wrap: anywhere; }
+.courseButton:hover { color: var(--accent); background: transparent; text-decoration: underline; text-underline-offset: 3px; }
+.courseCode, .gradeText { display: block; color: var(--muted); font-size: 11px; line-height: 1.2; margin-top: 1px; }
+.professorName { color: var(--accent); font-weight: 600; }
+.pendingLabel { color: var(--pending); font-size: 12px; background: var(--pending-bg); padding: 3px 6px; border-radius: 4px; white-space: nowrap; }
+.notPublished { color: var(--muted); font-size: 12px; }
+.englishBadge { font-size: 10px; color: var(--accent); background: var(--tint); padding: 2px 4px; border-radius: 3px; margin-left: 6px; white-space: nowrap; }
+.emptyState { text-align: center; padding: 60px 20px; color: var(--muted); }
+.emptyState svg { width: 30px; height: 30px; margin-bottom: 14px; }
+.emptyState h3 { color: var(--ink); font-size: 17px; margin-bottom: 8px; }
+.emptyState p { font-size: 13px; line-height: 1.6; }
+[hidden] { display: none !important; }
+.pagination { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; color: var(--muted); font-size: 12px; gap: 8px; }
+.pagination > div { display: flex; align-items: center; gap: 12px; }
+#pageNumber { min-width: 60px; text-align: center; font-variant-numeric: tabular-nums; }
+.scopeFilters { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 120px; gap: 10px; margin-top: 14px; }
+.scopeFilters label { min-width: 0; }
+.scopeFilters label > span { display: block; color: var(--muted); font-size: 11px; margin-bottom: 5px; }
+.srOnly { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
+dialog { width: min(560px, calc(100% - 32px)); max-height: calc(100dvh - 40px); padding: 22px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); }
+dialog::backdrop { background: rgba(25,35,42,.4); }
+.dialogHeading { display: flex; align-items: start; gap: 12px; justify-content: space-between; margin-bottom: 20px; }
+.dialogHeading h2 { line-height: 1.5; overflow-wrap: anywhere; }
+dialog dl { display: grid; grid-template-columns: 98px minmax(0,1fr); gap: 12px; font-size: 13px; margin-bottom: 22px; }
+dialog dt { color: var(--muted); } dialog dd { overflow-wrap: anywhere; line-height: 1.5; }
+@media (max-width: 1100px) and (min-width: 761px) { .workspace { grid-template-columns: 220px minmax(0,1fr); } .coursePanel { padding-inline: 16px; } th, td { padding: 10px 8px; } .summaryStrip > div { padding: 13px 12px; } }
+@media (max-width: 760px) {
+  .pageHeader { height: auto; min-height: 80px; padding: 14px 16px; gap: 8px; }
+  .brandMark { display: none; } h1 { font-size: 19px; gap: 6px; } .termBadge { font-size: 11px; }
+  nav { gap: 6px; } nav .button { padding: 8px; } nav .button span { display: none; }
+  .workspace { display: block; height: auto; } .departmentPanel { display: none; }
+  .coursePanel { padding: 18px 14px 0; } .sectionHeading h2 { font-size: 19px; } .sectionHeading a { font-size: 11px; }
+  .scopeFilters { grid-template-columns: minmax(0, 1fr) 110px; gap: 8px; margin-top: 12px; }
+  .scopeFilters label:nth-child(1) { grid-column: 1 / -1; }
+  .summaryStrip { margin: 12px 0; } .summaryStrip > div { padding: 9px 7px; display: block; }
+  .summaryStrip dt { font-size: 11px; gap: 4px; } .summaryStrip dd { font-size: 20px; margin-top: 4px; }
+  .filterBar { grid-template-columns: minmax(0,1fr) minmax(0,1fr) 36px; }
+  .filterBar > .searchBox:first-child { grid-column: 1 / -1; }
+  .levelFilter { min-width: 0; }
+  .listToolbar { gap: 6px; margin-top: 12px; } .statusTabs button { padding-inline: 7px; font-size: 11px; } .statusTabs span { margin-left: 3px; font-size: 10px; }
+  .listActions { gap: 4px; } .listActions select { width: 83px; font-size: 12px; padding-left: 6px; }
+  .tableScroll { flex: none; overflow: visible; border: 0; background: transparent; }
+  table, tbody { display: block; } thead { display: none; }
+  tbody tr { display: grid; grid-template-columns: minmax(0,1fr) auto; padding: 10px 4px; background: var(--surface); border-bottom: 1px solid var(--line); gap: 3px 12px; }
+  tbody tr:first-child { border-top: 1px solid var(--line); }
+  td { display: block; padding: 0; border: 0; font-size: 12px; }
+  td:nth-child(1) { grid-column: 1; grid-row: 1; } td:nth-child(4) { grid-column: 2; grid-row: 1; max-width: 112px; text-align: right; }
+  td:nth-child(2) { grid-column: 1; grid-row: 2; color: var(--muted); font-size: 11px; } td:nth-child(3) { grid-column: 2; grid-row: 2; color: var(--muted); font-size: 11px; text-align: right; }
+  .gradeText { display: inline; margin: 0 0 0 4px; } td:nth-child(5) { grid-column: 2; grid-row: 3; text-align: right; font-size: 11px; color: var(--muted); } td:nth-child(5)::after { content: "학점"; }
+  td:nth-child(6) { grid-column: 1; grid-row: 3; font-size: 11px; }
+  .courseButton { font-size: 13px; } .courseCode { font-size: 10px; }
+  .pagination { position: sticky; bottom: 0; background: var(--bg); padding: 10px 0; }
+}
+@media (max-width: 359px) { .statusTabs span { display: none; } .summaryStrip dt { font-size: 10px; } .summaryStrip > div { padding-inline: 6px; } .sectionHeading a { max-width: 85px; white-space: normal; text-align: right; } }

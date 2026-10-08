@@ -151,6 +151,14 @@ h1 {
   white-space: nowrap;
 }
 
+.assignmentLink {
+  color: var(--mint-deep);
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+  text-underline-offset: 3px;
+}
+
 h2 {
   font-size: 18px;
   line-height: 1.25;

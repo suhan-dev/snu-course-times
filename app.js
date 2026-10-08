@@ -175,9 +175,10 @@ function setup() {
   applyFilters();
   renderSchedule();
   if (initialShareHashes.length) {
-    removeShareParamsFromUrl();
     showToast(selectedKeys.length ? "공유 시간표를 불러왔습니다." : "불러올 수 있는 과목이 없습니다.");
   }
+  // Consume direct term links too, so later term changes are not overridden by the URL.
+  removeShareParamsFromUrl();
   window.requestAnimationFrame(() => {
     buildTimeAxis();
     renderSchedule();

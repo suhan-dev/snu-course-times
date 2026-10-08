@@ -1,0 +1,258 @@
+"use strict";
+
+(() => {
+  const data = window.SNU_PROFESSOR_ASSIGNMENTS;
+  const $ = (id) => document.getElementById(id);
+  const icons = () => window.lucide?.createIcons();
+  icons();
+  if (!data?.rows || data.meta?.termId !== "2027-1") {
+    $("dataError").hidden = false;
+    return;
+  }
+  const rows = data.rows;
+  const pageSize = 60;
+  const collator = new Intl.Collator("ko", { numeric: true });
+  const state = { college: "", department: "", status: "all", page: 1 };
+  let filteredRows = [];
+  const departments = [...new Set([...data.meta.departments, ...rows.map((row) => row.department).filter(Boolean)])];
+  const normalize = (value) => String(value || "").normalize("NFKC").toLowerCase().replace(/\s+/g, "");
+  const assigned = (row) => Boolean(row.professor?.trim());
+  const departmentStats = new Map(departments.map((department) => [department, { total: 0, assigned: 0 }]));
+  rows.forEach((row) => {
+    const stats = departmentStats.get(row.department);
+    if (stats) { stats.total++; if (assigned(row)) stats.assigned++; }
+  });
+  departments.sort((a, b) => Number(departmentStats.get(b).total > 0) - Number(departmentStats.get(a).total > 0) || collator.compare(a, b));
+  const searchable = new Map(rows.map((row) => [row, {
+    course: normalize(row.courseName), code: normalize(row.courseCode), professor: normalize(row.professor),
+  }]));
+  const sequenceMatch = (text, query) => {
+    let index = 0;
+    for (const character of text) { if (character === query[index]) index++; if (index === query.length) return true; }
+    return !query;
+  };
+  const textNode = (tag, text, className = "") => {
+    const element = document.createElement(tag);
+    element.textContent = text;
+    if (className) element.className = className;
+    return element;
+  };
+  const number = (value) => value.toLocaleString("ko-KR");
+  const updated = data.meta.fetchedAt?.match(/^(\d{4})-(\d{2})-(\d{2})\s+(\d{2}):(\d{2})/);
+  $("lastUpdated").textContent = updated ? `최근 확인 ${updated[1]}.${updated[2]}.${updated[3]} ${updated[4]}:${updated[5]} KST` : "확인 시간 미제공";
+  $("sourceLink").href = data.meta.sourceUrl;
+  $("departmentCount").textContent = `${number(departments.length)}개`;
+  $("allDepartmentTotal").textContent = number(rows.length);
+  $("collegeSelect").add(new Option("전체 단과대 / 대학원", ""));
+  data.meta.colleges.forEach((college) => $("collegeSelect").add(new Option(college, college)));
+  if (rows.some((row) => !row.college)) $("collegeSelect").add(new Option("소속 미표시", "__blank__"));
+  function scopedDepartments() {
+    return departments.filter((department) => !state.college || data.meta.departmentChoices.some((item) => item.name === department && item.college === state.college));
+  }
+  function renderDepartmentSelect() {
+    $("departmentSelect").replaceChildren(new Option("전체 학과", ""));
+    scopedDepartments().forEach((department) => {
+      const stats = departmentStats.get(department);
+      $("departmentSelect").add(new Option(`${department} (${stats.total ? number(stats.total) : "공개 없음"})`, department));
+    });
+    if (rows.some((row) => !row.department && (!state.college || row.college === state.college))) $("departmentSelect").add(new Option("개설학과 미표시", "__blank__"));
+    $("departmentSelect").value = state.department;
+  }
+
+  function renderDepartments() {
+    const query = normalize($("departmentSearch").value);
+    const visible = scopedDepartments().filter((department) => normalize(department).includes(query));
+    $("departmentCount").textContent = `${number(scopedDepartments().length)}개`;
+    $("allDepartmentTotal").textContent = number(rows.filter((row) => !state.college || row.college === state.college).length);
+    const fragment = document.createDocumentFragment();
+    visible.forEach((department) => {
+      const stats = departmentStats.get(department);
+      const button = textNode("button", "", `departmentButton${state.department === department ? " active" : ""}`);
+      button.type = "button";
+      button.setAttribute("aria-pressed", String(state.department === department));
+      button.append(textNode("span", department), textNode("span", stats.total ? `${number(stats.assigned)} / ${number(stats.total)}` : "공개 없음"));
+      button.addEventListener("click", () => selectDepartment(department));
+      fragment.append(button);
+    });
+    if (!visible.length) fragment.append(textNode("p", "일치하는 학과가 없습니다."));
+    if (!query && rows.some((row) => !row.department)) {
+      const button = textNode("button", "개설학과 미표시", `departmentButton${state.department === "__blank__" ? " active" : ""}`);
+      button.type = "button";
+      button.addEventListener("click", () => selectDepartment("__blank__"));
+      fragment.append(button);
+    }
+    $("departmentList").replaceChildren(fragment);
+    $("allDepartments").classList.toggle("active", !state.department);
+    $("allDepartments").setAttribute("aria-pressed", String(!state.department));
+  }
+
+  function selectDepartment(department) {
+    state.department = department;
+    state.page = 1;
+    $("departmentSelect").value = department;
+    renderDepartments();
+    applyFilters();
+  }
+
+  function gradeNumber(row) { return Number.parseInt(row.grade, 10) || 99; }
+  function compareRows(a, b) {
+    const sort = $("sortSelect").value;
+    const fields = { course: "courseName", professor: "professor", department: "department" };
+    let primary = 0;
+    if (sort === "grade") primary = gradeNumber(a) - gradeNumber(b);
+    else if (sort === "professor") primary = Number(assigned(b)) - Number(assigned(a)) || collator.compare(a.professor, b.professor);
+    else primary = collator.compare(a[fields[sort]], b[fields[sort]]);
+    return primary || collator.compare(a.department, b.department) || collator.compare(a.courseName, b.courseName) || collator.compare(a.courseCode, b.courseCode) || collator.compare(a.section, b.section);
+  }
+
+  function applyFilters() {
+    const query = normalize($("courseSearch").value);
+    const professor = normalize($("professorSearch").value);
+    const level = $("levelSelect").value;
+    const major = $("majorSelect").value;
+    const baseRows = rows.filter((row) => {
+      const search = searchable.get(row);
+      return (!state.department || row.department === (state.department === "__blank__" ? "" : state.department))
+        && (!level || row.category === level)
+        && (!state.college || row.college === (state.college === "__blank__" ? "" : state.college))
+        && (!major || row.majorBinary === major)
+        && (!query || sequenceMatch(search.course, query) || search.code.includes(query))
+        && (!professor || search.professor.includes(professor));
+    });
+    const assignedCount = baseRows.filter(assigned).length;
+    const pendingCount = baseRows.length - assignedCount;
+    $("selectedDepartment").textContent = state.department === "__blank__" ? "개설학과 미표시" : state.department || state.college || "전체 학과";
+    $("totalCount").textContent = number(baseRows.length);
+    $("assignedCount").textContent = number(assignedCount);
+    $("pendingCount").textContent = number(pendingCount);
+    $("timedCount").textContent = number(baseRows.filter((row) => row.schedule).length);
+    $("allTabCount").textContent = number(baseRows.length);
+    $("assignedTabCount").textContent = number(assignedCount);
+    $("pendingTabCount").textContent = number(pendingCount);
+    filteredRows = baseRows.filter((row) => state.status === "all" || (state.status === "assigned" ? assigned(row) : !assigned(row))).sort(compareRows);
+    const actualDepartmentRows = state.department ? rows.filter((row) => row.department === (state.department === "__blank__" ? "" : state.department)) : rows;
+    $("emptyState").hidden = filteredRows.length > 0;
+    const unpublished = state.department && actualDepartmentRows.length === 0;
+    $("emptyTitle").textContent = unpublished ? "아직 공개된 강좌가 없습니다." : "검색 조건에 맞는 강좌가 없습니다.";
+    $("emptyDescription").textContent = unpublished ? "2027-1 공식 수강편람에서 현재 조회되지 않습니다. 교수 미정 강좌와는 다릅니다." : "학과, 검색어 또는 배정 상태를 변경해 주세요.";
+    document.querySelectorAll("[data-status]").forEach((button) => {
+      const active = button.dataset.status === state.status;
+      button.classList.toggle("active", active);
+      button.setAttribute("aria-pressed", String(active));
+    });
+    renderTable();
+  }
+
+  function renderTable() {
+    const pages = Math.max(1, Math.ceil(filteredRows.length / pageSize));
+    state.page = Math.min(state.page, pages);
+    const offset = (state.page - 1) * pageSize;
+    const fragment = document.createDocumentFragment();
+    filteredRows.slice(offset, offset + pageSize).forEach((row) => {
+      const tr = document.createElement("tr");
+      const courseCell = document.createElement("td");
+      const button = textNode("button", row.courseName, "courseButton");
+      button.type = "button";
+      button.title = `${row.courseName} 상세정보`;
+      button.addEventListener("click", () => openDetails(row));
+      courseCell.append(button);
+      if (row.isEnglishLecture) courseCell.append(textNode("span", "영강", "englishBadge"));
+      courseCell.append(textNode("span", `${row.courseCode} · ${row.section}`, "courseCode"));
+      const level = textNode("td", `${row.category} · ${row.majorBinary}`);
+      level.append(textNode("span", row.grade, "gradeText"));
+      const professor = document.createElement("td");
+      professor.append(textNode("span", row.professor || "미정", assigned(row) ? "professorName" : "pendingLabel"));
+      tr.append(courseCell, textNode("td", row.department || "미표시"), level, professor, textNode("td", row.credits || "-"), textNode("td", row.schedule || "미공개", row.schedule ? "" : "notPublished"));
+      fragment.append(tr);
+    });
+    $("courseTable").replaceChildren(fragment);
+    $("resultCount").textContent = filteredRows.length ? `${number(filteredRows.length)}개 중 ${number(offset + 1)}-${number(Math.min(offset + pageSize, filteredRows.length))}` : "0개 강좌";
+    $("pageNumber").textContent = `${state.page} / ${pages}`;
+    $("previousPage").disabled = state.page <= 1;
+    $("nextPage").disabled = state.page >= pages;
+    $("exportButton").disabled = !filteredRows.length;
+    $("tableScroll").scrollTop = 0;
+  }
+
+  function openDetails(row) {
+    $("dialogTitle").textContent = row.courseName;
+    const fields = [
+      ["학기", "2027 1학기"], ["단과대 / 대학원", row.college || "미표시"], ["학과", row.department || "미표시"], ["담당교수", row.professor || "미정"],
+      ["과목번호 / 분반", `${row.courseCode} / ${row.section}`], ["과정 / 학년", `${row.category} / ${row.grade}`],
+      ["학점", row.credits || "미표시"], ["강의시간", row.schedule || "미공개"], ["강의실", row.lectureRoom || "미공개"],
+      ["전공 여부", row.majorBinary],
+      ["영어강의", row.isEnglishLecture ? "영어강의" : "영어강의 표시 없음"],
+      ...[["수강 제한", row.registrationRestriction], ["수강반", row.registrationTargets], ["비고", row.registrationNote]].filter(([, value]) => value),
+    ];
+    $("dialogDetails").replaceChildren(...fields.flatMap(([label, value]) => [textNode("dt", label), textNode("dd", value)]));
+    $("courseDialog").showModal();
+  }
+
+  function exportCsv() {
+    const fields = [["college", "단과대 / 대학원"], ["department", "학과"], ["category", "과정"], ["majorBinary", "전공 여부"], ["grade", "학년"], ["courseName", "과목명"], ["courseCode", "과목번호"], ["section", "분반"], ["professor", "담당교수"], ["credits", "학점"], ["schedule", "강의시간"], ["lectureRoom", "강의실"]];
+    const escape = (value) => {
+      let text = String(value || "");
+      if (/^[=+@-]/.test(text)) text = `'${text}`;
+      return `"${text.replaceAll('"', '""')}"`;
+    };
+    const csv = [fields.map(([, label]) => escape(label)).join(","), ...filteredRows.map((row) => fields.map(([key]) => escape(row[key])).join(","))].join("\r\n");
+    const url = URL.createObjectURL(new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `SNU-2027-1-${state.department && state.department !== "__blank__" ? state.department.replace(/[\\/:*?"<>|]/g, "_") : "전체학과"}-교수배정.csv`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function renderTheme() {
+    const dark = document.documentElement.dataset.theme === "dark";
+    const label = dark ? "라이트모드" : "다크모드";
+    $("themeButton").setAttribute("aria-label", label);
+    $("themeButton").title = label;
+    $("themeButton").replaceChildren();
+    const icon = document.createElement("i");
+    icon.dataset.lucide = dark ? "sun" : "moon";
+    $("themeButton").append(icon);
+    icons();
+  }
+  $("themeButton").addEventListener("click", () => {
+    const theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = theme;
+    try { localStorage.setItem("snuTheme", theme); } catch {}
+    renderTheme();
+  });
+  $("departmentSearch").addEventListener("input", renderDepartments);
+  $("allDepartments").addEventListener("click", () => selectDepartment(""));
+  $("departmentSelect").addEventListener("change", (event) => selectDepartment(event.target.value));
+  $("collegeSelect").addEventListener("change", (event) => {
+    state.college = event.target.value;
+    state.department = "";
+    state.page = 1;
+    renderDepartmentSelect();
+    renderDepartments();
+    applyFilters();
+  });
+  ["courseSearch", "professorSearch", "levelSelect", "majorSelect", "sortSelect"].forEach((id) => $(id).addEventListener(id.includes("Search") ? "input" : "change", () => { state.page = 1; applyFilters(); }));
+  document.querySelectorAll("[data-status]").forEach((button) => button.addEventListener("click", () => { state.status = button.dataset.status; state.page = 1; applyFilters(); }));
+  $("resetFilters").addEventListener("click", () => {
+    ["courseSearch", "professorSearch", "levelSelect", "majorSelect", "departmentSearch", "collegeSelect"].forEach((id) => { $(id).value = ""; });
+    state.college = "";
+    renderDepartmentSelect();
+    $("sortSelect").value = "grade";
+    state.status = "all";
+    selectDepartment("");
+  });
+  $("previousPage").addEventListener("click", () => { if (state.page > 1) { state.page--; renderTable(); } });
+  $("nextPage").addEventListener("click", () => { if (state.page * pageSize < filteredRows.length) { state.page++; renderTable(); } });
+  $("exportButton").addEventListener("click", exportCsv);
+  $("closeDialog").addEventListener("click", () => $("courseDialog").close());
+  $("courseDialog").addEventListener("click", (event) => {
+    if (event.target !== $("courseDialog")) return;
+    const box = $("courseDialog").getBoundingClientRect();
+    if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) $("courseDialog").close();
+  });
+  renderTheme();
+  renderDepartmentSelect();
+  renderDepartments();
+  applyFilters();
+})();
