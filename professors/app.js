@@ -43,7 +43,7 @@
   $("sourceLink").href = data.meta.sourceUrl;
   $("departmentCount").textContent = `${number(departments.length)}개`;
   $("allDepartmentTotal").textContent = number(rows.length);
-  $("collegeSelect").add(new Option("전체 단과대 / 대학원", ""));
+  $("collegeSelect").add(new Option("전체 단과대", ""));
   data.meta.colleges.forEach((college) => $("collegeSelect").add(new Option(college, college)));
   if (rows.some((row) => !row.college)) $("collegeSelect").add(new Option("소속 미표시", "__blank__"));
   function scopedDepartments() {
@@ -113,7 +113,7 @@
     const baseRows = rows.filter((row) => {
       const search = searchable.get(row);
       return (!state.department || row.department === (state.department === "__blank__" ? "" : state.department))
-        && (!level || row.category === level)
+        && (!level || row.courseLevel === level)
         && (!state.college || row.college === (state.college === "__blank__" ? "" : state.college))
         && (!major || row.majorBinary === major)
         && (!query || sequenceMatch(search.course, query) || search.code.includes(query))
@@ -158,7 +158,7 @@
       courseCell.append(button);
       if (row.isEnglishLecture) courseCell.append(textNode("span", "영강", "englishBadge"));
       courseCell.append(textNode("span", `${row.courseCode} · ${row.section}`, "courseCode"));
-      const level = textNode("td", `${row.category} · ${row.majorBinary}`);
+      const level = textNode("td", `${row.courseLevel} · ${row.majorBinary}`);
       level.append(textNode("span", row.grade, "gradeText"));
       const professor = document.createElement("td");
       professor.append(textNode("span", row.professor || "미정", assigned(row) ? "professorName" : "pendingLabel"));
@@ -177,19 +177,22 @@
   function openDetails(row) {
     $("dialogTitle").textContent = row.courseName;
     const fields = [
-      ["학기", "2027 1학기"], ["단과대 / 대학원", row.college || "미표시"], ["학과", row.department || "미표시"], ["담당교수", row.professor || "미정"],
-      ["과목번호 / 분반", `${row.courseCode} / ${row.section}`], ["과정 / 학년", `${row.category} / ${row.grade}`],
-      ["학점", row.credits || "미표시"], ["강의시간", row.schedule || "미공개"], ["강의실", row.lectureRoom || "미공개"],
-      ["전공 여부", row.majorBinary],
-      ["영어강의", row.isEnglishLecture ? "영어강의" : "영어강의 표시 없음"],
-      ...[["수강 제한", row.registrationRestriction], ["수강반", row.registrationTargets], ["비고", row.registrationNote]].filter(([, value]) => value),
+      ["담당교수", row.professor || "미정"], ["과목번호 / 분반", `${row.courseCode} / ${row.section}`],
+      ["수업 구분", `${row.courseLevel} · ${row.grade} · ${row.majorBinary} · ${row.credits || "-"}학점`],
+      ["개설학과", `${row.college || "소속 미표시"} / ${row.department || "학과 미표시"}`],
+      ["강의시간", row.schedule || "미공개"], ["강의실", row.lectureRoom || "미공개"],
+      ...(row.isEnglishLecture ? [["강의 언어", "영어강의"]] : []),
     ];
     $("dialogDetails").replaceChildren(...fields.flatMap(([label, value]) => [textNode("dt", label), textNode("dd", value)]));
+    const extra = [["수강 제한", row.registrationRestriction], ["수강반", row.registrationTargets], ["비고", row.registrationNote]].filter(([, value]) => value);
+    $("extraDetails").hidden = !extra.length;
+    $("extraDetails").open = false;
+    $("dialogExtraDetails").replaceChildren(...extra.flatMap(([label, value]) => [textNode("dt", label), textNode("dd", value)]));
     $("courseDialog").showModal();
   }
 
   function exportCsv() {
-    const fields = [["college", "단과대 / 대학원"], ["department", "학과"], ["category", "과정"], ["majorBinary", "전공 여부"], ["grade", "학년"], ["courseName", "과목명"], ["courseCode", "과목번호"], ["section", "분반"], ["professor", "담당교수"], ["credits", "학점"], ["schedule", "강의시간"], ["lectureRoom", "강의실"]];
+    const fields = [["college", "단과대"], ["department", "학과"], ["courseLevel", "과정"], ["category", "교양/학사/대학원"], ["majorBinary", "전공 여부"], ["grade", "학년"], ["courseName", "과목명"], ["courseCode", "과목번호"], ["section", "분반"], ["professor", "담당교수"], ["credits", "학점"], ["schedule", "강의시간"], ["lectureRoom", "강의실"]];
     const escape = (value) => {
       let text = String(value || "");
       if (/^[=+@-]/.test(text)) text = `'${text}`;

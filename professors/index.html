@@ -19,10 +19,10 @@
     <script>
       try { document.documentElement.dataset.theme = localStorage.getItem("snuTheme") || "light"; } catch {}
     </script>
-    <link rel="stylesheet" href="./styles.css?v=20261009-1" />
+    <link rel="stylesheet" href="./styles.css?v=20261009-2" />
     <script defer src="../assets/lucide.min.js"></script>
-    <script defer src="../data/professors-data.js?v=20261009-spring"></script>
-    <script defer src="./app.js?v=20261009-1"></script>
+    <script defer src="../data/professors-data.js?v=20261009-spring2"></script>
+    <script defer src="./app.js?v=20261009-2"></script>
   </head>
   <body>
     <header class="pageHeader">
@@ -46,7 +46,7 @@
       <section class="coursePanel" aria-label="교수 배정 목록">
         <div class="sectionHeading"><div><h2 id="selectedDepartment">전체 학과</h2><p id="coverageNote">공개된 강좌 기준 · 분반별 집계</p></div><a id="sourceLink" href="https://sugang.snu.ac.kr/sugang/cc/cc100InterfaceSrch.action" target="_blank" rel="noopener">공식 수강편람 <i data-lucide="external-link"></i></a></div>
         <div class="scopeFilters">
-          <label><span>단과대 / 대학원</span><select id="collegeSelect" aria-label="단과대 또는 대학원 선택"></select></label>
+          <label><span>단과대</span><select id="collegeSelect" aria-label="단과대 선택"></select></label>
           <label><span>학과</span><select id="departmentSelect" aria-label="학과 선택"></select></label>
           <label><span>전공 여부</span><select id="majorSelect" aria-label="전공 여부 선택"><option value="">전체</option><option>전공</option><option>비전공</option></select></label>
         </div>
@@ -59,7 +59,7 @@
         <div class="filterBar">
           <label class="searchBox"><i data-lucide="search" aria-hidden="true"></i><input id="courseSearch" type="search" aria-label="과목명 또는 과목번호 검색" placeholder="과목명 · 과목번호" autocomplete="off" /></label>
           <label class="searchBox"><i data-lucide="user-round" aria-hidden="true"></i><input id="professorSearch" type="search" aria-label="교수명 검색" placeholder="교수명" autocomplete="off" /></label>
-          <label class="levelFilter"><span class="srOnly">과정</span><select id="levelSelect" aria-label="과정 선택"><option value="">전체 과정</option><option>교양</option><option>학사</option><option>대학원</option></select></label>
+          <label class="levelFilter"><span class="srOnly">수업 과정</span><select id="levelSelect" aria-label="과정 선택"><option value="">학사 + 대학원</option><option>학사</option><option>대학원</option></select></label>
           <button id="resetFilters" class="iconButton" type="button" aria-label="필터 초기화" title="필터 초기화"><i data-lucide="rotate-ccw"></i></button>
         </div>
         <div class="listToolbar">
@@ -74,6 +74,6 @@
         <footer class="pagination"><span id="resultCount"></span><div><button id="previousPage" class="iconButton" type="button" aria-label="이전 페이지" title="이전 페이지"><i data-lucide="chevron-left"></i></button><span id="pageNumber"></span><button id="nextPage" class="iconButton" type="button" aria-label="다음 페이지" title="다음 페이지"><i data-lucide="chevron-right"></i></button></div></footer>
       </section>
     </main>
-    <dialog id="courseDialog"><div class="dialogHeading"><h2 id="dialogTitle"></h2><button id="closeDialog" class="iconButton" type="button" aria-label="닫기" title="닫기"><i data-lucide="x"></i></button></div><dl id="dialogDetails"></dl><a class="button" href="../?t=2027-1"><i data-lucide="calendar-days"></i>2027-1 시간표 빌더</a></dialog>
+    <dialog id="courseDialog"><div class="dialogHeading"><h2 id="dialogTitle"></h2><button id="closeDialog" class="iconButton" type="button" aria-label="닫기" title="닫기"><i data-lucide="x"></i></button></div><div class="dialogBody"><dl id="dialogDetails"></dl><details id="extraDetails"><summary>수강 제한 · 비고</summary><dl id="dialogExtraDetails"></dl></details></div><a class="button" href="../?t=2027-1"><i data-lucide="calendar-days"></i>2027-1 시간표 빌더</a></dialog>
   </body>
 </html>
