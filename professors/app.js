@@ -2,10 +2,11 @@
 
 (() => {
   const data = window.SNU_PROFESSOR_ASSIGNMENTS;
+  const timeInfo = window.SNU_TIME_INFO;
   const $ = (id) => document.getElementById(id);
   const icons = () => window.lucide?.createIcons();
   icons();
-  if (!data?.rows || data.meta?.termId !== "2027-1") {
+  if (!data?.rows || data.meta?.termId !== "2027-1" || !timeInfo?.describe || !timeInfo?.summarize) {
     $("dataError").hidden = false;
     return;
   }
@@ -125,7 +126,10 @@
     $("totalCount").textContent = number(baseRows.length);
     $("assignedCount").textContent = number(assignedCount);
     $("pendingCount").textContent = number(pendingCount);
-    $("timedCount").textContent = number(baseRows.filter((row) => row.schedule).length);
+    const times = timeInfo.summarize(baseRows);
+    $("timedCount").textContent = number(times.known);
+    $("timeCountDetail").textContent = `정확 ${number(times.exact)} / 교시 ${number(times.period)}`;
+    $("timedCount").title = `정확한 수업 시간 공개 ${number(times.exact)}개 · 요일·교시만 확인 ${number(times.period)}개`;
     $("allTabCount").textContent = number(baseRows.length);
     $("assignedTabCount").textContent = number(assignedCount);
     $("pendingTabCount").textContent = number(pendingCount);
@@ -162,7 +166,14 @@
       level.append(textNode("span", row.grade, "gradeText"));
       const professor = document.createElement("td");
       professor.append(textNode("span", row.professor || "미정", assigned(row) ? "professorName" : "pendingLabel"));
-      tr.append(courseCell, textNode("td", row.department || "미표시"), level, professor, textNode("td", row.credits || "-"), textNode("td", row.schedule || "미공개", row.schedule ? "" : "notPublished"));
+      const time = timeInfo.describe(row);
+      const timeCell = textNode("td", "", time.kind === "unpublished" ? "notPublished" : "");
+      timeCell.dataset.timeStatus = time.kind;
+      if (time.kind === "period") {
+        timeCell.append(textNode("span", time.text, "periodTimes"));
+        timeCell.title = `요일·교시 필터 확인: ${time.periods} · 정확한 시작·종료 시각 미공개`;
+      } else timeCell.textContent = time.text;
+      tr.append(courseCell, textNode("td", row.department || "미표시"), level, professor, textNode("td", row.credits || "-"), timeCell);
       fragment.append(tr);
     });
     $("courseTable").replaceChildren(fragment);
@@ -180,7 +191,9 @@
       ["담당교수", row.professor || "미정"], ["과목번호 / 분반", `${row.courseCode} / ${row.section}`],
       ["수업 구분", `${row.courseLevel} · ${row.grade} · ${row.majorBinary} · ${row.credits || "-"}학점`],
       ["개설학과", `${row.college || "소속 미표시"} / ${row.department || "학과 미표시"}`],
-      ["강의시간", row.schedule || "미공개"], ["강의실", row.lectureRoom || "미공개"],
+      ["강의시간", row.schedule || "미공개"],
+      ...(row.timeSlots ? [["확인된 교시", row.timeSlots]] : []),
+      ["강의실", row.lectureRoom || "미공개"],
       ...(row.isEnglishLecture ? [["강의 언어", "영어강의"]] : []),
     ];
     $("dialogDetails").replaceChildren(...fields.flatMap(([label, value]) => [textNode("dt", label), textNode("dd", value)]));
@@ -192,7 +205,7 @@
   }
 
   function exportCsv() {
-    const fields = [["college", "단과대"], ["department", "학과"], ["courseLevel", "과정"], ["category", "교양/학사/대학원"], ["majorBinary", "전공 여부"], ["grade", "학년"], ["courseName", "과목명"], ["courseCode", "과목번호"], ["section", "분반"], ["professor", "담당교수"], ["credits", "학점"], ["schedule", "강의시간"], ["lectureRoom", "강의실"]];
+    const fields = [["college", "단과대"], ["department", "학과"], ["courseLevel", "과정"], ["category", "교양/학사/대학원"], ["majorBinary", "전공 여부"], ["grade", "학년"], ["courseName", "과목명"], ["courseCode", "과목번호"], ["section", "분반"], ["professor", "담당교수"], ["credits", "학점"], ["schedule", "강의시간"], ["timeSlots", "확인된 요일·교시"], ["scheduleSource", "시간 출처"], ["lectureRoom", "강의실"]];
     const escape = (value) => {
       let text = String(value || "");
       if (/^[=+@-]/.test(text)) text = `'${text}`;

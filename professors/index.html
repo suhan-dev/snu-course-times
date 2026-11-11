@@ -19,10 +19,11 @@
     <script>
       try { document.documentElement.dataset.theme = localStorage.getItem("snuTheme") || "light"; } catch {}
     </script>
-    <link rel="stylesheet" href="./styles.css?v=20261009-2" />
+    <link rel="stylesheet" href="./styles.css?v=20261112-1" />
     <script defer src="../assets/lucide.min.js"></script>
-    <script defer src="../data/professors-data.js?v=20261111122254"></script>
-    <script defer src="./app.js?v=20261009-2"></script>
+    <script defer src="../data/professors-data.js?v=20261112002045"></script>
+    <script defer src="./time-info.js?v=20261112-1"></script>
+    <script defer src="./app.js?v=20261112-1"></script>
   </head>
   <body>
     <header class="pageHeader">
@@ -54,7 +55,7 @@
           <div><dt>공개 강좌</dt><dd id="totalCount">0</dd></div>
           <div><dt><span class="statusDot assigned"></span>교수 배정</dt><dd id="assignedCount">0</dd></div>
           <div><dt><span class="statusDot pending"></span>교수 미정</dt><dd id="pendingCount">0</dd></div>
-          <div><dt>시간 공개</dt><dd id="timedCount">0</dd></div>
+          <div class="timeSummary"><dt>시간 정보</dt><dd><span id="timedCount">0</span><small id="timeCountDetail">정확 0 / 교시 0</small></dd></div>
         </dl>
         <div class="filterBar">
           <label class="searchBox"><i data-lucide="search" aria-hidden="true"></i><input id="courseSearch" type="search" aria-label="과목명 또는 과목번호 검색" placeholder="과목명 · 과목번호" autocomplete="off" /></label>
@@ -67,7 +68,7 @@
           <div class="listActions"><label><span class="srOnly">정렬</span><select id="sortSelect" aria-label="목록 정렬"><option value="grade">학년순</option><option value="course">과목명순</option><option value="professor">교수명순</option><option value="department">학과순</option></select></label><button id="exportButton" class="iconButton" type="button" aria-label="현재 목록 CSV 다운로드" title="현재 목록 CSV 다운로드"><i data-lucide="download"></i></button></div>
         </div>
         <div class="tableScroll" id="tableScroll">
-          <table><thead><tr><th scope="col">과목</th><th scope="col">학과</th><th scope="col">과정 / 전공</th><th scope="col">담당교수</th><th scope="col">학점</th><th scope="col">강의시간</th></tr></thead><tbody id="courseTable"></tbody></table>
+          <table><thead><tr><th scope="col">과목</th><th scope="col">학과</th><th scope="col">과정 / 전공</th><th scope="col">담당교수</th><th scope="col">학점</th><th scope="col">시간 정보</th></tr></thead><tbody id="courseTable"></tbody></table>
           <div id="emptyState" class="emptyState" hidden><i data-lucide="search-x"></i><h3 id="emptyTitle"></h3><p id="emptyDescription"></p></div>
           <div id="dataError" class="emptyState" hidden><h3>데이터를 불러오지 못했습니다.</h3><p>새로고침 후 다시 확인해 주세요.</p></div>
         </div>

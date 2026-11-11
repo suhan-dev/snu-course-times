@@ -47,6 +47,8 @@ h2 { font-size: 18px; font-weight: 700; }
 .summaryStrip > div + div { border-left: 1px solid var(--line); }
 .summaryStrip dt { color: var(--muted); font-size: 12px; display: flex; align-items: center; gap: 6px; }
 .summaryStrip dd { font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.timeSummary dd { min-width: 0; }
+.timeSummary small { display: block; font-size: 10px; font-weight: 400; line-height: 1.3; color: var(--muted); overflow-wrap: anywhere; }
 .summaryStrip > div:nth-child(2) dd, .summaryStrip > div:nth-child(3) dd { color: var(--ink); }
 .statusDot { width: 6px; height: 6px; border-radius: 50%; }
 .statusDot.assigned { background: var(--muted); }
@@ -73,6 +75,8 @@ tbody tr:hover { background: var(--hover); }
 .professorName { color: var(--ink); font-weight: 600; }
 .pendingLabel { color: var(--pending); font-size: 12px; background: var(--pending-bg); padding: 3px 6px; border-radius: 4px; white-space: nowrap; }
 .notPublished { color: var(--muted); font-size: 12px; }
+.periodTimes { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 11px; line-height: 1.4; }
+.periodTimes::before { content: "교시 "; color: var(--muted); }
 .englishBadge { font-size: 10px; color: var(--muted); background: var(--pending-bg); padding: 2px 4px; border-radius: 3px; margin-left: 6px; white-space: nowrap; }
 .emptyState { text-align: center; padding: 60px 20px; color: var(--muted); }
 .emptyState svg { width: 30px; height: 30px; margin-bottom: 14px; }
@@ -108,6 +112,7 @@ dialog dt { color: var(--muted); } dialog dd { overflow-wrap: anywhere; line-hei
   .scopeFilters label:nth-child(1) { grid-column: 1 / -1; }
   .summaryStrip { margin: 12px 0; } .summaryStrip > div { padding: 9px 7px; display: block; }
   .summaryStrip dt { font-size: 11px; gap: 4px; } .summaryStrip dd { font-size: 20px; margin-top: 4px; }
+  .timeSummary small { font-size: 9px; }
   .filterBar { grid-template-columns: minmax(0,1fr) minmax(0,1fr) 36px; }
   .filterBar > .searchBox:first-child { grid-column: 1 / -1; }
   .levelFilter { min-width: 0; }
