@@ -3,20 +3,23 @@
 (() => {
   const data = window.SNU_PROFESSOR_ASSIGNMENTS;
   const timeInfo = window.SNU_TIME_INFO;
+  const search = window.SNU_PROFESSOR_SEARCH;
   const $ = (id) => document.getElementById(id);
   const icons = () => window.lucide?.createIcons();
   icons();
-  if (!data?.rows || data.meta?.termId !== "2027-1" || !timeInfo?.describe || !timeInfo?.summarize) {
+  if (!data?.rows || data.meta?.termId !== "2027-1" || !timeInfo?.describe || !timeInfo?.summarize
+    || !search?.normalize || !search?.sequenceMatch) {
     $("dataError").hidden = false;
     return;
   }
   const rows = data.rows;
   const pageSize = 60;
   const collator = new Intl.Collator("ko", { numeric: true });
-  const state = { college: "", department: "", status: "all", page: 1 };
+  const state = { college: "", department: "", departmentQuery: "", status: "all", page: 1 };
   let filteredRows = [];
   const departments = [...new Set([...data.meta.departments, ...rows.map((row) => row.department).filter(Boolean)])];
-  const normalize = (value) => String(value || "").normalize("NFKC").toLowerCase().replace(/\s+/g, "");
+  const { normalize, sequenceMatch } = search;
+  const departmentSearchable = new Map(departments.map((department) => [department, normalize(department)]));
   const assigned = (row) => Boolean(row.professor?.trim());
   const departmentStats = new Map(departments.map((department) => [department, { total: 0, assigned: 0 }]));
   rows.forEach((row) => {
@@ -27,11 +30,6 @@
   const searchable = new Map(rows.map((row) => [row, {
     course: normalize(row.courseName), code: normalize(row.courseCode), professor: normalize(row.professor),
   }]));
-  const sequenceMatch = (text, query) => {
-    let index = 0;
-    for (const character of text) { if (character === query[index]) index++; if (index === query.length) return true; }
-    return !query;
-  };
   const textNode = (tag, text, className = "") => {
     const element = document.createElement(tag);
     element.textContent = text;
@@ -51,18 +49,20 @@
     return departments.filter((department) => !state.college || data.meta.departmentChoices.some((item) => item.name === department && item.college === state.college));
   }
   function renderDepartmentSelect() {
+    const query = normalize(state.departmentQuery);
     $("departmentSelect").replaceChildren(new Option("전체 학과", ""));
-    scopedDepartments().forEach((department) => {
+    scopedDepartments().filter((department) => department === state.department
+      || sequenceMatch(departmentSearchable.get(department), query)).forEach((department) => {
       const stats = departmentStats.get(department);
       $("departmentSelect").add(new Option(`${department} (${stats.total ? number(stats.total) : "공개 없음"})`, department));
     });
-    if (rows.some((row) => !row.department && (!state.college || row.college === state.college))) $("departmentSelect").add(new Option("개설학과 미표시", "__blank__"));
+    if ((!query || state.department === "__blank__") && rows.some((row) => !row.department && (!state.college || row.college === state.college))) $("departmentSelect").add(new Option("개설학과 미표시", "__blank__"));
     $("departmentSelect").value = state.department;
   }
 
   function renderDepartments() {
-    const query = normalize($("departmentSearch").value);
-    const visible = scopedDepartments().filter((department) => normalize(department).includes(query));
+    const query = normalize(state.departmentQuery);
+    const visible = scopedDepartments().filter((department) => sequenceMatch(departmentSearchable.get(department), query));
     $("departmentCount").textContent = `${number(scopedDepartments().length)}개`;
     $("allDepartmentTotal").textContent = number(rows.filter((row) => !state.college || row.college === state.college).length);
     const fragment = document.createDocumentFragment();
@@ -90,7 +90,7 @@
   function selectDepartment(department) {
     state.department = department;
     state.page = 1;
-    $("departmentSelect").value = department;
+    renderDepartmentSelect();
     renderDepartments();
     applyFilters();
   }
@@ -237,7 +237,13 @@
     try { localStorage.setItem("snuTheme", theme); } catch {}
     renderTheme();
   });
-  $("departmentSearch").addEventListener("input", renderDepartments);
+  ["departmentSearch", "mobileDepartmentSearch"].forEach((id) => $(id).addEventListener("input", (event) => {
+    state.departmentQuery = event.target.value;
+    $("departmentSearch").value = state.departmentQuery;
+    $("mobileDepartmentSearch").value = state.departmentQuery;
+    renderDepartmentSelect();
+    renderDepartments();
+  }));
   $("allDepartments").addEventListener("click", () => selectDepartment(""));
   $("departmentSelect").addEventListener("change", (event) => selectDepartment(event.target.value));
   $("collegeSelect").addEventListener("change", (event) => {
@@ -251,9 +257,9 @@
   ["courseSearch", "professorSearch", "levelSelect", "majorSelect", "sortSelect"].forEach((id) => $(id).addEventListener(id.includes("Search") ? "input" : "change", () => { state.page = 1; applyFilters(); }));
   document.querySelectorAll("[data-status]").forEach((button) => button.addEventListener("click", () => { state.status = button.dataset.status; state.page = 1; applyFilters(); }));
   $("resetFilters").addEventListener("click", () => {
-    ["courseSearch", "professorSearch", "levelSelect", "majorSelect", "departmentSearch", "collegeSelect"].forEach((id) => { $(id).value = ""; });
+    ["courseSearch", "professorSearch", "levelSelect", "majorSelect", "departmentSearch", "mobileDepartmentSearch", "collegeSelect"].forEach((id) => { $(id).value = ""; });
     state.college = "";
-    renderDepartmentSelect();
+    state.departmentQuery = "";
     $("sortSelect").value = "grade";
     state.status = "all";
     selectDepartment("");

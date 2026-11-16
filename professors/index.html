@@ -19,11 +19,12 @@
     <script>
       try { document.documentElement.dataset.theme = localStorage.getItem("snuTheme") || "light"; } catch {}
     </script>
-    <link rel="stylesheet" href="./styles.css?v=20261112-1" />
+    <link rel="stylesheet" href="./styles.css?v=20261116-1" />
     <script defer src="../assets/lucide.min.js"></script>
     <script defer src="../data/professors-data.js?v=20261116121711"></script>
     <script defer src="./time-info.js?v=20261112-1"></script>
-    <script defer src="./app.js?v=20261112-1"></script>
+    <script defer src="./search.js?v=20261116-1"></script>
+    <script defer src="./app.js?v=20261116-1"></script>
   </head>
   <body>
     <header class="pageHeader">
@@ -48,6 +49,7 @@
         <div class="sectionHeading"><div><h2 id="selectedDepartment">전체 학과</h2><p id="coverageNote">공개된 강좌 기준 · 분반별 집계</p></div><a id="sourceLink" href="https://sugang.snu.ac.kr/sugang/cc/cc100InterfaceSrch.action" target="_blank" rel="noopener">공식 수강편람 <i data-lucide="external-link"></i></a></div>
         <div class="scopeFilters">
           <label><span>단과대</span><select id="collegeSelect" aria-label="단과대 선택"></select></label>
+          <label class="searchBox mobileDepartmentSearch"><i data-lucide="search" aria-hidden="true"></i><input id="mobileDepartmentSearch" type="search" placeholder="학과 검색" aria-label="학과 검색" autocomplete="off" /></label>
           <label><span>학과</span><select id="departmentSelect" aria-label="학과 선택"></select></label>
           <label><span>전공 여부</span><select id="majorSelect" aria-label="전공 여부 선택"><option value="">전체</option><option>전공</option><option>비전공</option></select></label>
         </div>
