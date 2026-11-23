@@ -79,6 +79,11 @@ const els = {
 
 const rowByKey = new Map(rows.map((row) => [row.key, row]));
 const rowOrder = new Map(rows.map((row, index) => [row.key, index]));
+const periodsByKey = new Map();
+rows.forEach((row) => {
+  const periods = parsePublishedPeriods(row);
+  if (periods.length) periodsByKey.set(row.key, periods);
+});
 const rowKeyByStableId = new Map();
 const rowKeyByShareHash = new Map();
 rows.forEach((row) => {
@@ -95,7 +100,7 @@ selectedKeys = initialShareHashes.length ? keysFromShareHashes(initialShareHashe
 selectedKey = selectedKeys[0] || "";
 const timeOptions = [
   ["", "전체"],
-  ...Array.from(new Set(rows.map((row) => row.earliestStart).filter(Boolean)))
+  ...Array.from(new Set(rows.map(firstTimeForFilter).filter(Boolean)))
     .sort()
     .map((value) => [value, value]),
 ];
@@ -610,10 +615,15 @@ function matchesDays(row, days, mode) {
 
 function matchesTime(row, start, end) {
   if (!start && !end) return true;
-  if (!row.earliestStart) return false;
-  if (start && row.earliestStart < start) return false;
-  if (end && row.earliestStart > end) return false;
+  const time = firstTimeForFilter(row);
+  if (!time) return false;
+  if (start && time < start) return false;
+  if (end && time > end) return false;
   return true;
+}
+
+function firstTimeForFilter(row) {
+  return row.earliestStart || periodsByKey.get(row.key)?.[0]?.time || "";
 }
 
 function applyFilters() {
@@ -1046,6 +1056,32 @@ function parseBlocks(row) {
   return blocks;
 }
 
+function parsePublishedPeriods(row) {
+  if (row.schedule || !row.timeSlots) return [];
+  const periods = new Map();
+  for (const token of row.timeSlots.split(",")) {
+    const match = /^([월화수목금토])\s+([01]\d|2[0-3]):([0-5]\d)$/.exec(token.trim());
+    if (!match) continue;
+    const [, day, hour, minute] = match;
+    const time = `${hour}:${minute}`;
+    const at = parseMinute(time);
+    if (at >= startMinute && at < endMinute) periods.set(`${day} ${time}`, { day, time, at });
+  }
+  return [...periods.values()].sort((left, right) => left.at - right.at);
+}
+
+function periodMarkerGroups(items) {
+  const groups = new Map();
+  items.forEach((row, index) => {
+    for (const period of periodsByKey.get(row.key) || []) {
+      const key = `${period.day} ${period.time}`;
+      if (!groups.has(key)) groups.set(key, { ...period, entries: [] });
+      groups.get(key).entries.push({ row, color: colorPalette[index % colorPalette.length] });
+    }
+  });
+  return groups.values();
+}
+
 function selectedRows() {
   return selectedKeys.map((key) => rowByKey.get(key)).filter(Boolean);
 }
@@ -1118,17 +1154,38 @@ function renderSchedule() {
       el.setAttribute("aria-label", blockDescription);
       const title = `<strong>${escapeHtml(row.courseName)}</strong><span class="professorName">${escapeHtml(row.professor || "교수 미지정")}</span>`;
       el.innerHTML = title;
-      el.addEventListener("click", () => {
-        selectedKey = row.key;
-        renderResults();
-        renderDetail(row);
-      });
+      el.addEventListener("click", () => showScheduleCourse(row));
       column.append(el);
     });
   });
 
+  // Published periods are points on the grid, not intervals for conflict detection.
+  for (const { day, time, at, entries } of periodMarkerGroups(items)) {
+    const group = document.createElement("div");
+    group.className = "periodMarkers";
+    group.style.top = `${(at - startMinute) * pixelsPerMinute}px`;
+    for (const { row, color } of entries) {
+      const marker = document.createElement("button");
+      marker.type = "button";
+      marker.className = "periodMarker";
+      marker.style.setProperty("--period-color", color);
+      marker.title = `${row.courseName} ${row.section} · 임시 교시 ${day} ${time} · 정확한 시작·종료 시각 미공개`;
+      marker.setAttribute("aria-label", marker.title);
+      marker.textContent = `임시 ${row.courseName}`;
+      marker.addEventListener("click", () => showScheduleCourse(row));
+      group.append(marker);
+    }
+    columns.get(day).append(group);
+  }
+
   els.dayColumns.replaceChildren(...dayLabels.map((day) => columns.get(day)));
   renderSelectedList(items, conflicts);
+}
+
+function showScheduleCourse(row) {
+  selectedKey = row.key;
+  renderResults();
+  renderDetail(row);
 }
 
 function renderSelectedList(items, conflicts) {
@@ -1159,7 +1216,7 @@ function renderSelectedList(items, conflicts) {
     info.textContent = [
       `${row.courseCode}-${row.section}`,
       row.professor || "교수 미지정",
-      row.schedule || "시간 미공개",
+      scheduleSummary(row),
       roomText(row),
     ].filter(Boolean).join(" · ");
     const remove = document.createElement("button");
@@ -1201,8 +1258,13 @@ function roomText(row) {
   return row.lectureRoom || row.scheduleRoom || "";
 }
 
+function scheduleSummary(row) {
+  if (row.schedule) return row.schedule;
+  return periodsByKey.has(row.key) ? `임시 교시: ${row.timeSlots}` : "시간 미공개";
+}
+
 function roomLine(row) {
-  const schedule = row.schedule || "시간 미공개";
+  const schedule = scheduleSummary(row);
   const room = roomText(row);
   return room ? `${schedule} · ${room}` : schedule;
 }
@@ -1236,7 +1298,7 @@ function renderDetail(row) {
   ];
   if (roomText(row)) detailRows.push(...detailRow("강의실", roomText(row)));
   if (row.scheduleRoom && row.scheduleRoom !== row.lectureRoom) detailRows.push(...detailRow("시간-강의실", row.scheduleRoom));
-  if (row.timeSlots) detailRows.push(...detailRow("필터 기준 시간대", row.timeSlots));
+  if (row.timeSlots) detailRows.push(...detailRow(periodsByKey.has(row.key) ? "임시 교시" : "필터 기준 시간대", row.timeSlots));
   detailRows.push(
     ...detailRow("과목번호", `${row.courseCode} / ${row.section}`),
     ...detailRow("구분", `${row.category} · ${row.grade} · ${row.majorStatus}`),
@@ -1429,6 +1491,32 @@ function downloadTimetableImage() {
       }
     });
   });
+
+  for (const { day, time, at, entries } of periodMarkerGroups(items)) {
+    const dayIndex = dayLabels.indexOf(day);
+    const laneW = (dayW - 24) / entries.length;
+    const markerW = laneW - Math.min(3, laneW * 0.1);
+    const y = tableY + headerH + (at - startMinute) * minuteScale;
+    entries.forEach(({ row, color }, index) => {
+      const x = tableX + timeW + dayW * dayIndex + 12 + laneW * index;
+      ctx.save();
+      ctx.fillStyle = "#ffffff";
+      drawRoundedRect(ctx, x, y, markerW, 32, 5);
+      ctx.fill();
+      ctx.fillStyle = rgbaColor(color, 0.18);
+      ctx.fill();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 3]);
+      ctx.stroke();
+      ctx.fillStyle = "#213044";
+      ctx.font = "700 17px system-ui, -apple-system, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      if (markerW > 13) ctx.fillText(`임시 ${time} · ${row.courseName}`, x + markerW / 2, y + 16, markerW - 10);
+      ctx.restore();
+    });
+  }
 
   const link = document.createElement("a");
   const stamp = new Date().toISOString().slice(0, 10);
