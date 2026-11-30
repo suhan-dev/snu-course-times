@@ -86,10 +86,15 @@ tbody tr:hover { background: var(--hover); }
 .pagination { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; color: var(--muted); font-size: 12px; gap: 8px; }
 .pagination > div { display: flex; align-items: center; gap: 12px; }
 #pageNumber { min-width: 60px; text-align: center; font-variant-numeric: tabular-nums; }
-.scopeFilters { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 120px; gap: 10px; margin-top: 14px; }
+.scopeFilters { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 10px; margin-top: 14px; }
 .scopeFilters label { min-width: 0; }
 .scopeFilters label > span { display: block; color: var(--muted); font-size: 11px; margin-bottom: 5px; }
 .mobileDepartmentSearch { display: none; }
+.courseGroupFilter { min-inline-size: 0; margin: 10px 0 0; padding: 0; border: 0; }
+.courseGroupFilter legend { padding: 0; color: var(--muted); font-size: 11px; }
+.courseGroupOptions { display: flex; flex-wrap: wrap; gap: 0 16px; }
+.courseGroupOptions label { display: inline-flex; align-items: center; min-height: 32px; gap: 6px; font-size: 13px; cursor: pointer; }
+.courseGroupOptions input { width: 16px; height: 16px; flex: 0 0 16px; margin: 0; accent-color: var(--accent); cursor: pointer; }
 .srOnly { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
 dialog { width: min(420px, calc(100% - 32px)); max-height: min(460px, calc(100dvh - 64px)); padding: 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); }
 dialog[open] { display: flex; flex-direction: column; }
@@ -109,9 +114,11 @@ dialog dt { color: var(--muted); } dialog dd { overflow-wrap: anywhere; line-hei
   nav { gap: 6px; } nav .button { padding: 8px; } nav .button span { display: none; }
   .workspace { display: block; height: auto; } .departmentPanel { display: none; }
   .coursePanel { padding: 18px 14px 0; } .sectionHeading h2 { font-size: 19px; } .sectionHeading a { font-size: 11px; }
-  .scopeFilters { grid-template-columns: minmax(0, 1fr) 110px; gap: 8px; margin-top: 12px; }
-  .scopeFilters label:nth-child(1) { grid-column: 1 / -1; }
-  .mobileDepartmentSearch { display: flex; grid-column: 1 / -1; }
+  .scopeFilters { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: 8px; margin-top: 12px; }
+  .scopeFilters label:last-child { grid-column: 1 / -1; }
+  .mobileDepartmentSearch { display: flex; }
+  .courseGroupOptions { column-gap: 10px; }
+  .courseGroupOptions label { min-height: 40px; }
   .summaryStrip { margin: 12px 0; } .summaryStrip > div { padding: 9px 7px; display: block; }
   .summaryStrip dt { font-size: 11px; gap: 4px; } .summaryStrip dd { font-size: 20px; margin-top: 4px; }
   .timeSummary small { font-size: 9px; }
@@ -130,6 +137,7 @@ dialog dt { color: var(--muted); } dialog dd { overflow-wrap: anywhere; line-hei
   .pagination { position: sticky; bottom: 0; background: var(--bg); padding: 10px 0; }
 }
 @media (max-width: 359px) {
+  .courseGroupOptions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .filterBar { grid-template-columns: minmax(0, 1fr) 36px; }
   .filterBar > .searchBox:first-child { grid-column: 1 / -1; }
   .statusTabs span { display: none; } .summaryStrip dt { font-size: 10px; } .summaryStrip > div { padding-inline: 6px; } .sectionHeading a { max-width: 85px; white-space: normal; text-align: right; }

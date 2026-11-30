@@ -15,6 +15,7 @@
   const rows = data.rows;
   const pageSize = 60;
   const collator = new Intl.Collator("ko", { numeric: true });
+  const groupInputs = Array.from($("courseGroupFilter").querySelectorAll('input[type="checkbox"]'));
   const state = { college: "", department: "", departmentQuery: "", status: "all", page: 1 };
   let filteredRows = [];
   const departments = [...new Set([...data.meta.departments, ...rows.map((row) => row.department).filter(Boolean)])];
@@ -115,12 +116,12 @@
   function applyFilters() {
     const query = normalize($("courseSearch").value);
     const professor = normalize($("professorSearch").value);
-    const group = $("courseGroupSelect").value;
+    const groups = new Set(groupInputs.filter((input) => input.checked).map((input) => input.value));
     const baseRows = rows.filter((row) => {
       const search = searchable.get(row);
       return (!state.department || row.department === (state.department === "__blank__" ? "" : state.department))
         && (!state.college || row.college === (state.college === "__blank__" ? "" : state.college))
-        && (!group || courseGroup(row) === group)
+        && (!groups.size || groups.has(courseGroup(row)))
         && (!query || sequenceMatch(search.course, query) || search.code.includes(query))
         && (!professor || search.professor.includes(professor));
     });
@@ -142,7 +143,7 @@
     $("emptyState").hidden = filteredRows.length > 0;
     const unpublished = state.department && actualDepartmentRows.length === 0;
     $("emptyTitle").textContent = unpublished ? "아직 공개된 강좌가 없습니다." : "검색 조건에 맞는 강좌가 없습니다.";
-    $("emptyDescription").textContent = unpublished ? "2027-1 공식 수강편람에서 현재 조회되지 않습니다. 교수 미정 강좌와는 다릅니다." : "학과, 검색어 또는 배정 상태를 변경해 주세요.";
+    $("emptyDescription").textContent = unpublished ? "2027-1 공식 수강편람에서 현재 조회되지 않습니다. 교수 미정 강좌와는 다릅니다." : "학과, 수업 구분, 검색어 또는 배정 상태를 변경해 주세요.";
     document.querySelectorAll("[data-status]").forEach((button) => {
       const active = button.dataset.status === state.status;
       button.classList.toggle("active", active);
@@ -261,10 +262,11 @@
     renderDepartments();
     applyFilters();
   });
-  ["courseSearch", "professorSearch", "courseGroupSelect", "sortSelect"].forEach((id) => $(id).addEventListener(id.includes("Search") ? "input" : "change", () => { state.page = 1; applyFilters(); }));
+  ["courseSearch", "professorSearch", "courseGroupFilter", "sortSelect"].forEach((id) => $(id).addEventListener(id.includes("Search") ? "input" : "change", () => { state.page = 1; applyFilters(); }));
   document.querySelectorAll("[data-status]").forEach((button) => button.addEventListener("click", () => { state.status = button.dataset.status; state.page = 1; applyFilters(); }));
   $("resetFilters").addEventListener("click", () => {
-    ["courseSearch", "professorSearch", "courseGroupSelect", "departmentSearch", "mobileDepartmentSearch", "collegeSelect"].forEach((id) => { $(id).value = ""; });
+    ["courseSearch", "professorSearch", "departmentSearch", "mobileDepartmentSearch", "collegeSelect"].forEach((id) => { $(id).value = ""; });
+    groupInputs.forEach((input) => { input.checked = false; });
     state.college = "";
     state.departmentQuery = "";
     $("sortSelect").value = "grade";

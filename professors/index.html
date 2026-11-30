@@ -19,12 +19,12 @@
     <script>
       try { document.documentElement.dataset.theme = localStorage.getItem("snuTheme") || "light"; } catch {}
     </script>
-    <link rel="stylesheet" href="./styles.css?v=20261130-1" />
+    <link rel="stylesheet" href="./styles.css?v=20261201-1" />
     <script defer src="../assets/lucide.min.js"></script>
     <script defer src="../data/professors-data.js?v=20261201001320"></script>
     <script defer src="./time-info.js?v=20261112-1"></script>
     <script defer src="./search.js?v=20261116-1"></script>
-    <script defer src="./app.js?v=20261130-1"></script>
+    <script defer src="./app.js?v=20261201-1"></script>
   </head>
   <body>
     <header class="pageHeader">
@@ -51,8 +51,16 @@
           <label><span>단과대</span><select id="collegeSelect" aria-label="단과대 선택"></select></label>
           <label class="searchBox mobileDepartmentSearch"><i data-lucide="search" aria-hidden="true"></i><input id="mobileDepartmentSearch" type="search" placeholder="학과 검색" aria-label="학과 검색" autocomplete="off" /></label>
           <label><span>학과</span><select id="departmentSelect" aria-label="학과 선택"></select></label>
-          <label><span>수업 구분</span><select id="courseGroupSelect" aria-label="수업 구분 선택"><option value="">전체</option><option>대학원</option><option>학부 전공</option><option>학부 교양</option><option>학부 기타</option></select></label>
         </div>
+        <fieldset class="courseGroupFilter" id="courseGroupFilter">
+          <legend>수업 구분</legend>
+          <div class="courseGroupOptions">
+            <label><input type="checkbox" value="대학원" />대학원</label>
+            <label><input type="checkbox" value="학부 전공" />학부 전공</label>
+            <label><input type="checkbox" value="학부 교양" />학부 교양</label>
+            <label><input type="checkbox" value="학부 기타" />학부 기타</label>
+          </div>
+        </fieldset>
         <dl class="summaryStrip">
           <div><dt>공개 강좌</dt><dd id="totalCount">0</dd></div>
           <div><dt><span class="statusDot assigned"></span>교수 배정</dt><dd id="assignedCount">0</dd></div>
