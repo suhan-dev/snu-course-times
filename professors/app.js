@@ -95,6 +95,12 @@
     applyFilters();
   }
 
+  function courseGroup(row) {
+    if (row.courseLevel === "대학원") return "대학원";
+    if (row.category === "교양") return "학부 교양";
+    return row.majorStatus === "전공" ? "학부 전공" : "학부 기타";
+  }
+
   function gradeNumber(row) { return Number.parseInt(row.grade, 10) || 99; }
   function compareRows(a, b) {
     const sort = $("sortSelect").value;
@@ -109,14 +115,12 @@
   function applyFilters() {
     const query = normalize($("courseSearch").value);
     const professor = normalize($("professorSearch").value);
-    const level = $("levelSelect").value;
-    const major = $("majorSelect").value;
+    const group = $("courseGroupSelect").value;
     const baseRows = rows.filter((row) => {
       const search = searchable.get(row);
       return (!state.department || row.department === (state.department === "__blank__" ? "" : state.department))
-        && (!level || row.courseLevel === level)
         && (!state.college || row.college === (state.college === "__blank__" ? "" : state.college))
-        && (!major || row.majorBinary === major)
+        && (!group || courseGroup(row) === group)
         && (!query || sequenceMatch(search.course, query) || search.code.includes(query))
         && (!professor || search.professor.includes(professor));
     });
@@ -162,8 +166,8 @@
       courseCell.append(button);
       if (row.isEnglishLecture) courseCell.append(textNode("span", "영강", "englishBadge"));
       courseCell.append(textNode("span", `${row.courseCode} · ${row.section}`, "courseCode"));
-      const level = textNode("td", `${row.courseLevel} · ${row.majorBinary}`);
-      level.append(textNode("span", row.grade, "gradeText"));
+      const group = textNode("td", courseGroup(row));
+      group.append(textNode("span", row.grade, "gradeText"));
       const professor = document.createElement("td");
       professor.append(textNode("span", row.professor || "미정", assigned(row) ? "professorName" : "pendingLabel"));
       const time = timeInfo.describe(row);
@@ -173,7 +177,7 @@
         timeCell.append(textNode("span", time.text, "periodTimes"));
         timeCell.title = `요일·교시 필터 확인: ${time.periods} · 정확한 시작·종료 시각 미공개`;
       } else timeCell.textContent = time.text;
-      tr.append(courseCell, textNode("td", row.department || "미표시"), level, professor, textNode("td", row.credits || "-"), timeCell);
+      tr.append(courseCell, textNode("td", row.department || "미표시"), group, professor, textNode("td", row.credits || "-"), timeCell);
       fragment.append(tr);
     });
     $("courseTable").replaceChildren(fragment);
@@ -187,9 +191,11 @@
 
   function openDetails(row) {
     $("dialogTitle").textContent = row.courseName;
+    const group = courseGroup(row);
+    const subtype = group === "학부 기타" ? row.majorStatus : "";
     const fields = [
       ["담당교수", row.professor || "미정"], ["과목번호 / 분반", `${row.courseCode} / ${row.section}`],
-      ["수업 구분", `${row.courseLevel} · ${row.grade} · ${row.majorBinary} · ${row.credits || "-"}학점`],
+      ["수업 구분", [group, subtype, row.grade, `${row.credits || "-"}학점`].filter(Boolean).join(" · ")],
       ["개설학과", `${row.college || "소속 미표시"} / ${row.department || "학과 미표시"}`],
       ["강의시간", row.schedule || "미공개"],
       ...(row.timeSlots ? [["확인된 교시", row.timeSlots]] : []),
@@ -211,7 +217,8 @@
       if (/^[=+@-]/.test(text)) text = `'${text}`;
       return `"${text.replaceAll('"', '""')}"`;
     };
-    const csv = [fields.map(([, label]) => escape(label)).join(","), ...filteredRows.map((row) => fields.map(([key]) => escape(row[key])).join(","))].join("\r\n");
+    const header = [...fields.map(([, label]) => escape(label)), escape("수업 구분")].join(",");
+    const csv = [header, ...filteredRows.map((row) => [...fields.map(([key]) => escape(row[key])), escape(courseGroup(row))].join(","))].join("\r\n");
     const url = URL.createObjectURL(new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" }));
     const link = document.createElement("a");
     link.href = url;
@@ -254,10 +261,10 @@
     renderDepartments();
     applyFilters();
   });
-  ["courseSearch", "professorSearch", "levelSelect", "majorSelect", "sortSelect"].forEach((id) => $(id).addEventListener(id.includes("Search") ? "input" : "change", () => { state.page = 1; applyFilters(); }));
+  ["courseSearch", "professorSearch", "courseGroupSelect", "sortSelect"].forEach((id) => $(id).addEventListener(id.includes("Search") ? "input" : "change", () => { state.page = 1; applyFilters(); }));
   document.querySelectorAll("[data-status]").forEach((button) => button.addEventListener("click", () => { state.status = button.dataset.status; state.page = 1; applyFilters(); }));
   $("resetFilters").addEventListener("click", () => {
-    ["courseSearch", "professorSearch", "levelSelect", "majorSelect", "departmentSearch", "mobileDepartmentSearch", "collegeSelect"].forEach((id) => { $(id).value = ""; });
+    ["courseSearch", "professorSearch", "courseGroupSelect", "departmentSearch", "mobileDepartmentSearch", "collegeSelect"].forEach((id) => { $(id).value = ""; });
     state.college = "";
     state.departmentQuery = "";
     $("sortSelect").value = "grade";

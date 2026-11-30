@@ -53,7 +53,7 @@ h2 { font-size: 18px; font-weight: 700; }
 .statusDot { width: 6px; height: 6px; border-radius: 50%; }
 .statusDot.assigned { background: var(--muted); }
 .statusDot.pending { background: var(--pending); }
-.filterBar { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 120px 36px; gap: 8px; }
+.filterBar { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 36px; gap: 8px; }
 select { width: 100%; height: 38px; padding: 0 9px; font-size: 13px; }
 .listToolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 16px 0 12px; }
 .statusTabs { display: flex; padding: 3px; background: var(--line); border-radius: 6px; }
@@ -115,9 +115,6 @@ dialog dt { color: var(--muted); } dialog dd { overflow-wrap: anywhere; line-hei
   .summaryStrip { margin: 12px 0; } .summaryStrip > div { padding: 9px 7px; display: block; }
   .summaryStrip dt { font-size: 11px; gap: 4px; } .summaryStrip dd { font-size: 20px; margin-top: 4px; }
   .timeSummary small { font-size: 9px; }
-  .filterBar { grid-template-columns: minmax(0,1fr) minmax(0,1fr) 36px; }
-  .filterBar > .searchBox:first-child { grid-column: 1 / -1; }
-  .levelFilter { min-width: 0; }
   .listToolbar { gap: 6px; margin-top: 12px; } .statusTabs button { padding-inline: 7px; font-size: 11px; } .statusTabs span { margin-left: 3px; font-size: 10px; }
   .listActions { gap: 4px; } .listActions select { width: 83px; font-size: 12px; padding-left: 6px; }
   .tableScroll { flex: none; overflow: visible; border: 0; background: transparent; }
@@ -132,4 +129,8 @@ dialog dt { color: var(--muted); } dialog dd { overflow-wrap: anywhere; line-hei
   .courseButton { font-size: 13px; } .courseCode { font-size: 10px; }
   .pagination { position: sticky; bottom: 0; background: var(--bg); padding: 10px 0; }
 }
-@media (max-width: 359px) { .statusTabs span { display: none; } .summaryStrip dt { font-size: 10px; } .summaryStrip > div { padding-inline: 6px; } .sectionHeading a { max-width: 85px; white-space: normal; text-align: right; } }
+@media (max-width: 359px) {
+  .filterBar { grid-template-columns: minmax(0, 1fr) 36px; }
+  .filterBar > .searchBox:first-child { grid-column: 1 / -1; }
+  .statusTabs span { display: none; } .summaryStrip dt { font-size: 10px; } .summaryStrip > div { padding-inline: 6px; } .sectionHeading a { max-width: 85px; white-space: normal; text-align: right; }
+}

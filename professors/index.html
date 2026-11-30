@@ -19,12 +19,12 @@
     <script>
       try { document.documentElement.dataset.theme = localStorage.getItem("snuTheme") || "light"; } catch {}
     </script>
-    <link rel="stylesheet" href="./styles.css?v=20261116-1" />
+    <link rel="stylesheet" href="./styles.css?v=20261130-1" />
     <script defer src="../assets/lucide.min.js"></script>
     <script defer src="../data/professors-data.js?v=20261130121230"></script>
     <script defer src="./time-info.js?v=20261112-1"></script>
     <script defer src="./search.js?v=20261116-1"></script>
-    <script defer src="./app.js?v=20261116-1"></script>
+    <script defer src="./app.js?v=20261130-1"></script>
   </head>
   <body>
     <header class="pageHeader">
@@ -51,7 +51,7 @@
           <label><span>단과대</span><select id="collegeSelect" aria-label="단과대 선택"></select></label>
           <label class="searchBox mobileDepartmentSearch"><i data-lucide="search" aria-hidden="true"></i><input id="mobileDepartmentSearch" type="search" placeholder="학과 검색" aria-label="학과 검색" autocomplete="off" /></label>
           <label><span>학과</span><select id="departmentSelect" aria-label="학과 선택"></select></label>
-          <label><span>전공 여부</span><select id="majorSelect" aria-label="전공 여부 선택"><option value="">전체</option><option>전공</option><option>비전공</option></select></label>
+          <label><span>수업 구분</span><select id="courseGroupSelect" aria-label="수업 구분 선택"><option value="">전체</option><option>대학원</option><option>학부 전공</option><option>학부 교양</option><option>학부 기타</option></select></label>
         </div>
         <dl class="summaryStrip">
           <div><dt>공개 강좌</dt><dd id="totalCount">0</dd></div>
@@ -62,7 +62,6 @@
         <div class="filterBar">
           <label class="searchBox"><i data-lucide="search" aria-hidden="true"></i><input id="courseSearch" type="search" aria-label="과목명 또는 과목번호 검색" placeholder="과목명 · 과목번호" autocomplete="off" /></label>
           <label class="searchBox"><i data-lucide="user-round" aria-hidden="true"></i><input id="professorSearch" type="search" aria-label="교수명 검색" placeholder="교수명" autocomplete="off" /></label>
-          <label class="levelFilter"><span class="srOnly">수업 과정</span><select id="levelSelect" aria-label="과정 선택"><option value="">학사 + 대학원</option><option>학사</option><option>대학원</option></select></label>
           <button id="resetFilters" class="iconButton" type="button" aria-label="필터 초기화" title="필터 초기화"><i data-lucide="rotate-ccw"></i></button>
         </div>
         <div class="listToolbar">
@@ -70,7 +69,7 @@
           <div class="listActions"><label><span class="srOnly">정렬</span><select id="sortSelect" aria-label="목록 정렬"><option value="grade">학년순</option><option value="course">과목명순</option><option value="professor">교수명순</option><option value="department">학과순</option></select></label><button id="exportButton" class="iconButton" type="button" aria-label="현재 목록 CSV 다운로드" title="현재 목록 CSV 다운로드"><i data-lucide="download"></i></button></div>
         </div>
         <div class="tableScroll" id="tableScroll">
-          <table><thead><tr><th scope="col">과목</th><th scope="col">학과</th><th scope="col">과정 / 전공</th><th scope="col">담당교수</th><th scope="col">학점</th><th scope="col">시간 정보</th></tr></thead><tbody id="courseTable"></tbody></table>
+          <table><thead><tr><th scope="col">과목</th><th scope="col">학과</th><th scope="col">수업 구분</th><th scope="col">담당교수</th><th scope="col">학점</th><th scope="col">시간 정보</th></tr></thead><tbody id="courseTable"></tbody></table>
           <div id="emptyState" class="emptyState" hidden><i data-lucide="search-x"></i><h3 id="emptyTitle"></h3><p id="emptyDescription"></p></div>
           <div id="dataError" class="emptyState" hidden><h3>데이터를 불러오지 못했습니다.</h3><p>새로고침 후 다시 확인해 주세요.</p></div>
         </div>
