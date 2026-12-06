@@ -1,0 +1,21 @@
+{
+  "name": "서울대 교수배정",
+  "short_name": "서울대 교수배정",
+  "start_url": "./",
+  "scope": "./",
+  "display": "browser",
+  "background_color": "#fafafa",
+  "theme_color": "#397a68",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
