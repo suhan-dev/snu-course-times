@@ -191,6 +191,7 @@ function setup() {
 }
 
 function resolveInitialTermId() {
+  if (termData[window.SNU_ACTIVE_TERM_ID]?.rows) return window.SNU_ACTIVE_TERM_ID;
   try {
     const url = new URL(window.location.href);
     const requested = url.searchParams.get(termParamName);
@@ -210,14 +211,26 @@ function resolveInitialTermId() {
 
 function renderTermChrome() {
   if (els.termSelect) {
+    const groups = new Map();
     termOrder.forEach((termId) => {
       const meta = termData[termId].meta || {};
-      els.termSelect.add(new Option(meta.label || meta.term || termId, termId, false, termId === activeTermId));
+      const year = meta.year || termId.split("-")[0];
+      if (!groups.has(year)) {
+        const group = document.createElement("optgroup");
+        group.label = `${year}년`;
+        groups.set(year, group);
+        els.termSelect.append(group);
+      }
+      groups.get(year).append(new Option(meta.label || meta.term || termId, termId, false, termId === activeTermId));
     });
   }
   const label = rawData.meta?.label || rawData.meta?.term || activeTermId;
   if (els.termEyebrow) els.termEyebrow.textContent = `서울대학교 수강편람 · ${label}`;
-  if (els.excelDownload) els.excelDownload.href = rawData.meta?.workbookUrl || "#";
+  if (els.excelDownload) {
+    const workbookUrl = rawData.meta?.workbookUrl || "";
+    els.excelDownload.href = workbookUrl || "#";
+    els.excelDownload.hidden = !workbookUrl;
+  }
   document.title = `${label} SNU 시간표 빌더`;
 }
 
@@ -234,6 +247,10 @@ function changeTerm(event) {
 function renderLastUpdated() {
   if (!els.lastUpdated) return;
   const fetchedAt = rawData.meta?.fetchedAt || "";
+  if (rawData.meta?.archived) {
+    els.lastUpdated.textContent = fetchedAt ? `지난 학기 기록 · ${formatUpdatedAt(fetchedAt)} 수집` : "지난 학기 기록";
+    return;
+  }
   els.lastUpdated.textContent = fetchedAt ? `마지막 업데이트 ${formatUpdatedAt(fetchedAt)}` : "업데이트 시간 확인 중";
 }
 

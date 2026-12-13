@@ -1,6 +1,8 @@
 # SNU Course Timetable Builder
 
-Static GitHub Pages timetable builder for SNU course schedule data. It includes 2027 first semester, 2026 winter session and 2026 second semester data, with winter selected by default.
+Static GitHub Pages timetable builder for SNU course schedule data. It includes every term from 2024 first semester through 2027 first semester (regular, summer and winter sessions), with 2026 winter selected by default. The current terms (2026 second semester, 2026 winter, 2027 first semester) are refreshed from the official catalog; earlier terms are a one-time snapshot without an Excel download.
+
+`data/courses-data.js` is a small manifest; each term's rows are in `data/terms/<term>.js`, and the page loads only the term being viewed.
 
 The site uses the same verified data as the term-specific Excel files and provides browser-side course/professor search, filters, a weekly timetable grid, selected-course summary, credit totals, conflict detection, local timetable files, and share links with stable course hashes.
 
