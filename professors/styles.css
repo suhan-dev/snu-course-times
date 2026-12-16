@@ -27,7 +27,7 @@ h1 { font-size: 23px; display: flex; align-items: center; flex-wrap: wrap; gap: 
 #lastUpdated { color: var(--muted); font-size: 12px; margin-top: 4px; }
 .button { padding: 9px 12px; justify-content: center; font-weight: 600; font-size: 13px; white-space: nowrap; }
 .iconButton { width: 36px; height: 36px; display: inline-grid; place-items: center; padding: 0; flex-shrink: 0; }
-.workspace { display: grid; grid-template-columns: 260px minmax(0, 1fr); flex:1; min-height:0; width:100%; max-width: 1800px; margin: auto; }
+.workspace { display: grid; grid-template-columns: clamp(260px,16vw,344px) minmax(0,1fr); grid-template-rows: minmax(0,1fr); flex:1; min-height:0; width:100%; }
 .departmentPanel { display: flex; flex-direction: column; min-height: 0; padding: 22px 16px 12px; border-right: 1px solid var(--line); background: var(--surface); }
 .departmentHeading { display: flex; align-items: center; justify-content: space-between; margin: 0 5px 14px; }
 h2 { font-size: 18px; font-weight: 700; }
@@ -36,8 +36,8 @@ h2 { font-size: 18px; font-weight: 700; }
 .searchBox input { width: 100%; min-width: 0; border: 0; outline: 0; padding: 0; background: transparent; color: var(--ink); font-size: 13px; }
 .searchBox:focus-within { outline: 2px solid var(--blue); outline-offset: 1px; }
 .departmentButton { display: flex; align-items: center; justify-content: space-between; text-align: left; gap: 8px; width: 100%; padding: 10px 9px; border: 0; font-size: 13px; min-height: 42px; }
-.departmentButton > span:first-child { overflow-wrap: anywhere; }
-.departmentButton > span:last-child { font-size: 11px; color: var(--muted); flex-shrink: 0; }
+.departmentButton > span:first-child { min-width:0; overflow-wrap: anywhere; }
+.departmentButton > span:last-child { font-size: 11px; color: var(--muted); flex-shrink:0; white-space:nowrap; font-variant-numeric:tabular-nums; }
 .departmentButton.active { background: var(--tint); color: var(--blue); font-weight: 700; }
 #allDepartments { margin-top: 12px; }
 .departmentLegend { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); padding: 15px 9px 8px; }

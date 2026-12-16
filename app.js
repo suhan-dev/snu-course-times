@@ -326,7 +326,7 @@ async function changeTerm(event) {
   closeSaveNameModal();
   clearTimeout(toastTimer);
   els.toast.hidden=true;
-  els.courseResults.scrollTop=els.selectedCourses.scrollTop=table.scrollTop=0;
+  els.courseResults.scrollTop=els.selectedCourses.scrollTop=table.scrollTop=table.parentElement.scrollTop=0;
   byId("meetingInfo").hidden=true;
   applyFilters();
   renderSchedule();
@@ -803,12 +803,12 @@ function rowInfo(row,selectedList) {
   const prof=publicLabel(row.professor);
   const schedule=listTime(row) || "시간 미정";
   const code=[row.courseCode,row.section].join("-");
-  const room=roomNames(row.lectureRoom);
-  const meta=[prof,row.department].filter(Boolean).join(" · ");
-  button.title=[row.courseName,code,meta,...meetingSummary(row)].filter(Boolean).join(" · ");
+  const instructor=[prof,commonRoom(row)].filter(Boolean).join(" · ");
+  const meta=[instructor,row.department].filter(Boolean).join(" · ");
+  button.title=[row.courseName,code,prof,row.department,...meetingSummary(row)].filter(Boolean).join(" · ");
   button.setAttribute("aria-label",row.courseName+" "+row.section+" 강의 상세");
   if(selectedList) {
-    if (prof) heading.append(labelNode("span","chosenProf",prof));
+    if (instructor) heading.append(labelNode("span","chosenProf",instructor));
     button.append(heading);
     button.append(labelNode("span","chosenTimes",schedule||code));
   } else {
@@ -816,7 +816,7 @@ function rowInfo(row,selectedList) {
     button.append(heading);
     const line=labelNode("span","courseMeta",[meta,row.credits?row.credits+"학점":""].filter(Boolean).join(" · "));
     button.append(line);
-    if(schedule) button.append(labelNode("span","courseTime",[schedule,room.length===1?room[0]:""].filter(Boolean).join(" · ")));
+    button.append(labelNode("span","courseTime",schedule));
   }
   button.addEventListener("click",()=>{
     selectCourse(row);
@@ -1537,7 +1537,7 @@ function downloadTimetableImage() {
       ctx.clip();
       ctx.fillStyle=courseTints[color][dark?3:1];ctx.textAlign="center";ctx.textBaseline="middle";
       const title=(group.point?"교시 ":"")+row.courseName;
-      const who=calendarMeta(row,group).join(" · ");
+      const who=calendarMeta(row,group).filter(Boolean).join(" · ");
       const usable = Math.max(4,w-18);
       ctx.font="650 23px system-ui,sans-serif";
       const fitsName=ctx.measureText(title).width<=usable;

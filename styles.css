@@ -131,8 +131,9 @@ svg.lucide { width:16px; height:16px; flex:none; }
 .courseBlock.related { filter:brightness(.96) saturate(1.16); }
 .courseBlock:focus-visible { outline-offset:-2px; }
 .isPoint .courseBlock strong:before { content:"교시 "; }
-.candidateSlot { position:absolute;z-index:3;inset-inline:2px;pointer-events:none;border:1px dashed var(--muted);color:var(--ink);background:var(--soft);border-radius:3px;font-size:12px;line-height:1.4;font-weight:500;padding:6px;overflow:hidden; }
-.candidateSlot.wouldOverlap { border:2px dashed var(--signal);background:transparent; }
+.candidateSlot { pointer-events:none; }
+.candidateSlot .courseBlock { outline:1px dashed currentColor; outline-offset:-1px; }
+.candidateSlot.conflict .courseBlock { outline:2px dashed var(--signal); outline-offset:-2px; }
 .meetingInfo { position:fixed;z-index:50;width:min(340px,calc(100vw - 24px));max-height:min(390px,55vh);overflow:auto;padding:9px;background:var(--surface);border:1px solid var(--line);border-radius:7px;box-shadow:0 8px 30px #0002,0 2px 5px #0001; }
 .meetingInfo>strong { display:block;padding:6px 8px 8px;color:var(--muted);font-size:13px; }
 .meetingInfo button { display:block;padding:9px;width:100%;text-align:left;line-height:1.45;overflow-wrap:anywhere; }
@@ -499,6 +500,9 @@ dialog::backdrop { background:rgb(8 10 14/.44); }
 .documentBar { padding-bottom:11px;margin-bottom:14px; }
 .fileToolbar { margin-top:7px; row-gap:0; }
 .fileToolbar .toolButton { min-height:29px; }
+.courseBlock:not(.oneLine) .professorName { min-height:1lh; }
+.courseBlock.stackSpace .professorName { min-height:26px; }
+.courseBlock .professorName.tightMeta {font-size:11px;letter-spacing:-.03em;word-spacing:-1px;}
 .courseBlock .stackMeta { display:flex;flex-direction:column;align-items:inherit;overflow:visible;white-space:nowrap; }
 .courseBlock .stackMeta span { line-height:1.14;font-size:11px; }
 .courseBlock.wrapName strong {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--title-lines,2);white-space:normal;overflow-wrap:anywhere;word-break:keep-all;text-wrap:balance;}
@@ -560,13 +564,16 @@ dialog::backdrop { background:rgb(8 10 14/.44); }
   #smallTabs svg {width:21px;height:21px;stroke-width:1.65;}
   #smallTabs [aria-current=page] {color:var(--blue);font-weight:650;}
   #smallTabs [aria-current=page] svg {stroke-width:2.2;}
-  .calendarPanel .timetable {flex:1;min-height:0;height:100%;border-bottom:0;grid-template-rows:33px minmax(490px,1fr);overflow-y:auto;overscroll-behavior:contain;}
+  .calendarPanel {overflow-y:auto;overscroll-behavior-y:contain;--fold-height:44px;}
+  .calendarPanel .timetable {flex:none;min-height:524px;height:100%;border-bottom:0;grid-template-rows:33px minmax(490px,1fr);overflow:visible;}
+  #outsideGrid:not([hidden]) + .timetable {height:calc(100% - var(--fold-height) - 1px);}
   .timeAxis .timeLabel {font-size:11px;right:6px;letter-spacing:0;}
   .timeAxis .timeLabel:first-child {margin-top:2px;}
   .timeAxis .timeLabel:last-child {margin-top:-2px;}
   .dayHeader {font-size:12.5px;}
   .cornerCell svg {width:13px;height:13px;}
   .courseBlock { border-radius:3px; }
+  .courseBlock .professorName.tightMeta {font-size:10.5px;}
   .courseBlock .professorName.stackMeta {gap:1px;}
   .courseBlock .professorName.stackMeta span {font-size:10.5px;letter-spacing:-.03em;}
   .courseBlock:not(.oneLine):not(.slim) {text-align:center; padding-inline:2px!important;}
@@ -815,9 +822,25 @@ dialog::backdrop { background:rgb(8 10 14/.44); }
 }
 .outsideCourse+.outsideCourse::before { content:"";width:1px;height:14px;position:absolute;left:0;top:calc(50% - 7px);background:var(--border); }
 .outsideCourse:hover,.outsideCourse:focus-visible {color:var(--blue);background:var(--soft);outline-offset:-2px;}
+#outsideToggle {display:none;}
+.outsideMeta {font-weight:450;color:var(--muted);}
 @media(max-width:759px) {
- .outsideGrid {padding-inline-start:var(--phone-pad);gap:2px;}
- .outsideCourse {min-height:43px;}
+ .outsideGrid {display:block;overflow-anchor:none;}
+ .outsideGrid h3 {display:none;}
+ #outsideToggle {
+   display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:7;
+   width:100%;height:var(--fold-height);padding:0 var(--phone-pad);border-radius:0;
+   background:var(--panel);color:var(--ink);font-size:13px;font-weight:600;outline-offset:-2px;
+ }
+ #outsideToggle svg {width:16px;height:16px;color:var(--muted);}
+ #outsideToggle[aria-expanded=true] svg {transform:rotate(180deg);}
+ #outsideCourses {display:block;overflow:visible;}
+ #outsideToggle[aria-expanded=false] + #outsideCourses {display:none;}
+ .outsideCourse {
+   display:block;width:100%;min-height:44px;padding:10px var(--phone-pad);text-align:left;
+   border-top:1px solid var(--fine);white-space:normal;word-break:keep-all;overflow-wrap:anywhere;line-height:1.45;
+ }
+ .outsideCourse+.outsideCourse::before {display:none;}
 }
 @media(min-width:760px) {
  .outsideGrid {align-items:baseline;}

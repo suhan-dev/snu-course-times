@@ -11,6 +11,11 @@ function roomNames(value) {
   return [...new Set(pieces.map(loc=>publicLabel(loc.replace(/\(\s*무선랜\s*제공\s*\)/g,"").trim())).filter(Boolean))];
 }
 
+function commonRoom(row) {
+  const rooms=roomNames(row.lectureRoom);
+  return rooms.length===1 ? rooms[0] : "";
+}
+
 function meetingRoom(row,block) {
   const assignments=String(row.scheduleRoom||"").split(/\s+\/\s+/).map(
     part=>part.trim().match(/^([월화수목금토])\(([^)]+)\)\s*(.*)$/)
@@ -25,7 +30,7 @@ function meetingRoom(row,block) {
 
 function calendarMeta(row,block) {
   const solo=block.lanes===1 && !block.overlaps?.length;
-  return [publicLabel(row.professor),solo ? meetingRoom(row,block) : ""].filter(Boolean);
+  return [publicLabel(row.professor),solo ? meetingRoom(row,block) : ""];
 }
 
 function meetingSummary(row) {
@@ -148,7 +153,16 @@ function openMeeting(group,anchor) {
   if (anchor.matches(":focus-visible")) info.querySelector("button")?.focus({preventScroll:true});
 }
 
+const expandedByTerm=new Map();
+
 function initMeetings() {
+  const toggle=byId("outsideToggle");
+  toggle.addEventListener("click",()=>{
+    const expanded=toggle.getAttribute("aria-expanded")!=="true";
+    expandedByTerm.set(activeTermId,expanded);
+    toggle.setAttribute("aria-expanded",String(expanded));
+    if(!expanded) toggle.closest(".calendarPanel").scrollTop=0;
+  });
   const info=document.querySelector("#meetingInfo");
   const close=()=>{info.hidden=true;};
   document.addEventListener("pointerdown",event=>{
@@ -161,7 +175,7 @@ function initMeetings() {
     if (!info.contains(event.target) && !event.target.closest(".courseBlock")) close();
   });
   document.addEventListener("scroll",event=>{
-    if (!info.hidden && (event.target===document || event.target.id==="timetable")) close();
+    if (!info.hidden && (event.target===document || event.target.id==="timetable" || event.target.classList?.contains("calendarPanel"))) close();
   },true);
   const highlight=key=>{
     document.querySelectorAll(".courseBlock, .selectedCard").forEach(el=>el.classList.toggle("related",!!key && el.dataset.course===key));
@@ -186,14 +200,22 @@ function renderUnplaced(rows) {
   section.hidden=!rows.length;
   if (!rows.length) {list.replaceChildren();return;}
   const common=rows.every(row=>placementLabel(row)==="시간 미정");
-  byId("outsideLabel").textContent=(common?"시간 미정":"기타 수업")+" "+rows.length;
-  const offset=list.scrollLeft;
+  const heading=(common?"시간 미정":"기타 수업")+" "+rows.length;
+  byId("outsideLabel").textContent=heading;
+  const toggle=byId("outsideToggle");
+  toggle.querySelector("span").textContent=heading+"과목";
+  toggle.setAttribute("aria-expanded",String(expandedByTerm.get(activeTermId) ?? rows.length<=2));
+  const nameCounts=new Map();
+  for(const row of rows)nameCounts.set(row.courseName,(nameCounts.get(row.courseName)||0)+1);
   const frag=document.createDocumentFragment();
   for(const row of rows){
-    const label=[common?"":placementLabel(row),row.courseName,publicLabel(row.professor)].filter(Boolean).join(" · ");
-    const button=labelNode("button","outsideCourse",label);
+    const title=[common?"":placementLabel(row),row.courseName].filter(Boolean).join(" · ");
+    const section=nameCounts.get(row.courseName)>1 && row.section ? row.section+"분반" : "";
+    const details=[publicLabel(row.professor),commonRoom(row),section].filter(Boolean).join(" · ");
+    const button=labelNode("button","outsideCourse",title);
+    if(details)button.append(labelNode("span","outsideMeta"," · "+details));
     button.type="button";
-    button.title=label+" · "+row.section+"분반";
+    button.title=button.textContent+(section||!row.section?"":" · "+row.section+"분반");
     button.dataset.course=row.key;
     button.addEventListener("click",()=>{
       showScheduleCourse(row);
@@ -202,20 +224,26 @@ function renderUnplaced(rows) {
     frag.append(button);
   }
   list.replaceChildren(frag);
-  list.scrollLeft=offset;
 }
 
 function renderSchedule() {
   document.querySelector("#meetingInfo").hidden=true;
   const items=selectedRows();
   const {meetings,conflicts,unplaced}=arrangeMeetings(items);
-  const table=document.querySelector("#timetable");
+  previewColumns=null;
   renderUnplaced(unplaced);
   const caption=document.querySelector("#gridCaption");
   caption.textContent=rawData.meta.label.replace(/^(\d{4}) /,"$1년 ");
   caption.title=caption.textContent;
   els.conflictCount.parentNode.classList.toggle("hasConflict",conflicts.size>0);
   els.conflictBanner.textContent=conflicts.size+"개 과목의 시간이 겹칩니다.";
+  buildTimeAxis();
+  drawMeetings(meetings);
+  renderSelectedList(items,conflicts);
+}
+
+// Real and prospective schedules share lane allocation, typography and fitting.
+function drawMeetings(meetings,previewKey=null) {
   const columns=new Map();
   dayLabels.forEach(day=>{
     const column=document.createElement("div");
@@ -226,7 +254,6 @@ function renderSchedule() {
   // The grid owns the tracks. Course count, color, title and duration never change them.
   const dayWidth=els.dayColumns.getBoundingClientRect().width/dayLabels.length;
   const ppm=currentPixelsPerMinute();
-  buildTimeAxis();
   for(const group of meetings) {
     const el=document.createElement("div");
     el.className="meeting"+(group.conflict?" conflict":"")+(group.point?" isPoint":"");
@@ -240,11 +267,15 @@ function renderSchedule() {
     const rowHeight=h-3;
     const width=dayWidth/group.lanes-inset*2;
     const {row,color}=group.entries[0];
+    if(row.key===previewKey) {
+      el.classList.add("candidateSlot");
+      el.inert=true;
+      el.setAttribute("aria-hidden","true");
+    }
     {
       const btn=document.createElement("button");
       btn.type="button"; btn.dataset.course=row.key;
-      const prof=publicLabel(row.professor);
-      const place=group.lanes===1 && !group.overlaps.length ? meetingRoom(row,group) : "";
+      const [prof,place]=calendarMeta(row,group);
       const singleLine=rowHeight<34;
       btn.className="courseBlock"+(singleLine?" oneLine":"")+(rowHeight>=58 && width>=72?" roomy":"")+(width<72?" narrow":"")+(width<25?" slim":"")+(estimateFor(row)?" estimated":"");
       const [fill,ink,night,light]=courseTints[color];
@@ -257,7 +288,9 @@ function renderSchedule() {
       teacher.textContent=[prof,place].filter(Boolean).join(" · ");
       btn.dataset.room=place;
       btn.dataset.prof=prof;
-      teacher.hidden=!teacher.textContent;
+      // Reserve the same baseline for a missing instructor without a placeholder.
+      teacher.hidden=singleLine && !teacher.textContent;
+      if(!singleLine && width<94 && rowHeight>=48)btn.classList.add("stackSpace");
       btn.append(strong,teacher);
       btn.addEventListener("click",()=>{
         const info=document.querySelector("#meetingInfo");
@@ -273,7 +306,6 @@ function renderSchedule() {
   }
   els.dayColumns.replaceChildren(...columns.values());
   fitCourseLabels();
-  renderSelectedList(items,conflicts);
 }
 
 function fitCourseLabels() {
@@ -290,7 +322,7 @@ function fitCourseLabels() {
     if (slim || tooLong || oneLine && button.scrollWidth>button.clientWidth) {
       meta.textContent=room;
       meta.hidden=!room;
-      button.classList.remove("oneLine");
+      button.classList.remove("oneLine","stackSpace");
       button.classList.add("wrapName");
       const lines=Math.max(1,Math.floor((height-4)/parseFloat(getComputedStyle(name).lineHeight)));
       button.style.setProperty("--title-lines",String(Math.min(4,lines)));
@@ -300,42 +332,43 @@ function fitCourseLabels() {
     }
     if (!meta.hidden && meta.scrollWidth>meta.clientWidth) {
       if (prof && room && !oneLine) {
+        meta.classList.add("tightMeta");
+        if(meta.scrollWidth<=meta.clientWidth && button.scrollHeight<=height+1)continue;
+        meta.classList.remove("tightMeta");
         meta.replaceChildren();
         const who=document.createElement("span"),where=document.createElement("span");
         who.textContent=prof;where.textContent=room;
         meta.classList.add("stackMeta");
         meta.append(who,where);
-        if (button.scrollHeight>height+1 || meta.scrollWidth>meta.clientWidth) {
+        if (button.scrollHeight>height+1 || who.scrollWidth>who.clientWidth || where.scrollWidth>where.clientWidth) {
           meta.classList.remove("stackMeta");
-          meta.textContent=room;
+          meta.textContent=prof;
+          if(meta.scrollWidth>meta.clientWidth)meta.textContent=room;
         }
       }
-      if (meta.scrollWidth>meta.clientWidth+1) meta.hidden=true;
+      if (meta.scrollWidth>meta.clientWidth+1) {
+        if(oneLine)meta.hidden=true;
+        else meta.textContent="";
+      }
     }
     if(button.scrollHeight>height+1)meta.hidden=true;
   }
 }
 
+let previewColumns=null;
+
 function clearCoursePreview() {
-  document.querySelectorAll(".candidateSlot").forEach(el=>el.remove());
-  document.getElementById("timetable").classList.remove("previewing");
+  if(!previewColumns)return;
+  els.dayColumns.replaceChildren(...previewColumns);
+  previewColumns=null;
 }
+
 function previewCourse(row) {
   clearCoursePreview();
-  if (selectedKeys.includes(row.key) || innerWidth<760) return;
-  const ppm=els.dayColumns.getBoundingClientRect().height/(endMinute-startMinute);
-  const already=selectedRows().flatMap(parseBlocks);
-  for (const b of parseBlocks(row)) {
-    const column=els.dayColumns.querySelector('[data-day="'+b.day+'"]');
-    if (!column || b.start>=endMinute || b.end<=startMinute) continue;
-    const preview=document.createElement("div");
-    const overlap=already.some(other=>other.day===b.day && other.start<b.end && other.end>b.start);
-    preview.className="candidateSlot"+(overlap?" wouldOverlap":"");
-    preview.setAttribute("aria-hidden","true");
-    preview.style.top=(Math.max(b.start,startMinute)-startMinute)*ppm+"px";
-    preview.style.height=(Math.min(b.end,endMinute)-Math.max(b.start,startMinute))*ppm+"px";
-    preview.textContent=overlap?"":row.courseName;
-    column.append(preview);
-    document.getElementById("timetable").classList.add("previewing");
-  }
+  if(selectedKeys.includes(row.key) || smallScreen.matches)return;
+  const {meetings}=arrangeMeetings([...selectedRows(),row]);
+  if(!meetings.some(group=>group.entries[0].row.key===row.key))return;
+  byId("meetingInfo").hidden=true;
+  previewColumns=[...els.dayColumns.children];
+  drawMeetings(meetings,row.key);
 }

@@ -36,7 +36,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <script src="./assets/theme.js?v=20261216-rc2"></script>
     <link rel="stylesheet" href="./assets/palette.css?v=20261216-rc2" />
-    <link rel="stylesheet" href="./styles.css?v=20261216-rc2" />
+    <link rel="stylesheet" href="./styles.css?v=20261216-rc3" />
   </head>
   <body>
     <div class="mobileTop">
@@ -186,6 +186,9 @@
 
         <section class="outsideGrid" id="outsideGrid" aria-label="시간표에 배치되지 않은 수업" hidden>
           <h3 id="outsideLabel"></h3>
+          <button type="button" id="outsideToggle" aria-expanded="true" aria-controls="outsideCourses">
+            <span></span><i data-lucide="chevron-down" aria-hidden="true"></i>
+          </button>
           <div id="outsideCourses"></div>
         </section>
         <div class="timetable" id="timetable" aria-label="월요일부터 금요일까지 주간 시간표">
@@ -305,10 +308,10 @@
     <script src="./data/courses-data.js?v=20261216175935"></script>
     <script src="./assets/lucide.min.js"></script>
     <script src="./data/estimated-2027-1.js?v=20261216175935"></script>
-    <script src="./meetings.js?v=20261216-rc2"></script>
+    <script src="./meetings.js?v=20261216-rc3"></script>
     <script src="./professors/search.js?v=20261216-rc2"></script>
     <script src="./mobile.js?v=20261216-rc2"></script>
-    <script src="./app.js?v=20261216-rc2"></script>
+    <script src="./app.js?v=20261216-rc3"></script>
     <script src="./data/updates.js?v=20261216175935"></script>
   </body>
 </html>
