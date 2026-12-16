@@ -132,8 +132,11 @@ svg.lucide { width:16px; height:16px; flex:none; }
 .courseBlock:focus-visible { outline-offset:-2px; }
 .isPoint .courseBlock strong:before { content:"교시 "; }
 .candidateSlot { pointer-events:none; }
-.candidateSlot .courseBlock { outline:1px dashed currentColor; outline-offset:-1px; }
-.candidateSlot.conflict .courseBlock { outline:2px dashed var(--signal); outline-offset:-2px; }
+:root .candidateSlot .courseBlock {
+  color:var(--ink); background:var(--soft);
+  outline:1px dashed var(--muted); outline-offset:-1px;
+}
+.candidateSlot .professorName { color:var(--muted); opacity:1; }
 .meetingInfo { position:fixed;z-index:50;width:min(340px,calc(100vw - 24px));max-height:min(390px,55vh);overflow:auto;padding:9px;background:var(--surface);border:1px solid var(--line);border-radius:7px;box-shadow:0 8px 30px #0002,0 2px 5px #0001; }
 .meetingInfo>strong { display:block;padding:6px 8px 8px;color:var(--muted);font-size:13px; }
 .meetingInfo button { display:block;padding:9px;width:100%;text-align:left;line-height:1.45;overflow-wrap:anywhere; }
@@ -435,7 +438,7 @@ body .upPanel { --up-accent:var(--accent); }
 
 :root[data-look=D] .courseBlock:not(.narrow) { padding-inline:9px;gap:3px; }
 :root[data-look=D] .courseBlock:not(.narrow) strong {font-size:13.5px;letter-spacing:-.02em;}
-:root[data-theme=dark][data-look=D] .courseBlock .professorName {
+:root[data-theme=dark][data-look=D] .meeting:not(.candidateSlot) .courseBlock .professorName {
   color:color-mix(in srgb,var(--course-light) 80%,var(--course-night));
   opacity:1;
 }
@@ -501,7 +504,6 @@ dialog::backdrop { background:rgb(8 10 14/.44); }
 .fileToolbar { margin-top:7px; row-gap:0; }
 .fileToolbar .toolButton { min-height:29px; }
 .courseBlock:not(.oneLine) .professorName { min-height:1lh; }
-.courseBlock.stackSpace .professorName { min-height:26px; }
 .courseBlock .professorName.tightMeta {font-size:11px;letter-spacing:-.03em;word-spacing:-1px;}
 .courseBlock .stackMeta { display:flex;flex-direction:column;align-items:inherit;overflow:visible;white-space:nowrap; }
 .courseBlock .stackMeta span { line-height:1.14;font-size:11px; }

@@ -290,7 +290,6 @@ function drawMeetings(meetings,previewKey=null) {
       btn.dataset.prof=prof;
       // Reserve the same baseline for a missing instructor without a placeholder.
       teacher.hidden=singleLine && !teacher.textContent;
-      if(!singleLine && width<94 && rowHeight>=48)btn.classList.add("stackSpace");
       btn.append(strong,teacher);
       btn.addEventListener("click",()=>{
         const info=document.querySelector("#meetingInfo");
@@ -322,7 +321,7 @@ function fitCourseLabels() {
     if (slim || tooLong || oneLine && button.scrollWidth>button.clientWidth) {
       meta.textContent=room;
       meta.hidden=!room;
-      button.classList.remove("oneLine","stackSpace");
+      button.classList.remove("oneLine");
       button.classList.add("wrapName");
       const lines=Math.max(1,Math.floor((height-4)/parseFloat(getComputedStyle(name).lineHeight)));
       button.style.setProperty("--title-lines",String(Math.min(4,lines)));
