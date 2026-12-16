@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+ <defs>
+ <path id="plate" d="M256 3C139 3 81 3 42 42S3 139 3 256s0 175 39 214 97 39 214 39 175 0 214-39 39-97 39-214 0-175-39-214S373 3 256 3Z"/>
+ <linearGradient id="paper" x2=".15" y2="1">
+  <stop stop-color="#ffffff"/><stop offset=".52" stop-color="#fcfcfc"/><stop offset="1" stop-color="#ededf0"/>
+ </linearGradient>
+ <linearGradient id="ink" x1="0" y1="0" x2=".42" y2="1">
+  <stop stop-color="#3a3c40"/><stop offset="1" stop-color="#171819"/>
+ </linearGradient>
+ <linearGradient id="alloy" x2=".15" y2="1">
+  <stop stop-color="#b5b8bd"/><stop offset="1" stop-color="#92969c"/>
+ </linearGradient>
+ </defs>
+ <use href="#plate" fill="url(#paper)" stroke="#151517" stroke-opacity=".12" stroke-width="5"/>
+ <g transform="translate(256 256) scale(1) translate(-256 -256)">
+  <rect x="94" y="92" width="92" height="135" rx="15" fill="url(#ink)"/>
+  <rect x="210" y="92" width="92" height="64" rx="15" fill="url(#alloy)"/>
+  <rect x="210" y="178" width="92" height="155" rx="15" fill="url(#ink)"/>
+  <rect x="326" y="135" width="92" height="94" rx="15" fill="url(#ink)"/>
+  <rect x="94" y="307" width="92" height="113" rx="15" fill="url(#alloy)"/>
+  <rect x="326" y="307" width="92" height="113" rx="15" fill="url(#ink)"/>
+  <rect x="210" y="356" width="92" height="64" rx="15" fill="url(#alloy)"/>
+  <path d="M66 268H447" stroke="#ff3b30" stroke-width="15" stroke-linecap="round"/>
+  <circle cx="66" cy="268" r="22" fill="#ff3b30"/>
+ </g>
+</svg>

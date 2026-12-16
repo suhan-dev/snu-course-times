@@ -13,6 +13,7 @@
     return;
   }
   const rows = data.rows;
+  search.suggest($("courseSearch"),rows);
   const pageSize = 60;
   const collator = new Intl.Collator("ko", { numeric: true });
   const groupInputs = Array.from($("courseGroupFilter").querySelectorAll('input[type="checkbox"]'));
@@ -122,7 +123,7 @@
       return (!state.department || row.department === (state.department === "__blank__" ? "" : state.department))
         && (!state.college || row.college === (state.college === "__blank__" ? "" : state.college))
         && (!groups.size || groups.has(courseGroup(row)))
-        && (!query || sequenceMatch(search.course, query) || search.code.includes(query))
+        && (!query || window.SNU_PROFESSOR_SEARCH.matchesCourse(row,query))
         && (!professor || search.professor.includes(professor));
     });
     const assignedCount = baseRows.filter(assigned).length;
@@ -239,12 +240,8 @@
     $("themeButton").append(icon);
     icons();
   }
-  $("themeButton").addEventListener("click", () => {
-    const theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-    document.documentElement.dataset.theme = theme;
-    try { localStorage.setItem("snuTheme", theme); } catch {}
-    renderTheme();
-  });
+  $("themeButton").addEventListener("click",()=>window.SNUTheme.toggle());
+  window.addEventListener("snu-theme",renderTheme);
   ["departmentSearch", "mobileDepartmentSearch"].forEach((id) => $(id).addEventListener("input", (event) => {
     state.departmentQuery = event.target.value;
     $("departmentSearch").value = state.departmentQuery;

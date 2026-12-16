@@ -142,3 +142,23 @@ dialog dt { color: var(--muted); } dialog dd { overflow-wrap: anywhere; line-hei
   .filterBar > .searchBox:first-child { grid-column: 1 / -1; }
   .statusTabs span { display: none; } .summaryStrip dt { font-size: 10px; } .summaryStrip > div { padding-inline: 6px; } .sectionHeading a { max-width: 85px; white-space: normal; text-align: right; }
 }
+
+@media(max-width:760px){
+ .filterBar { grid-template-columns:minmax(0,1fr) 38px; }
+ .filterBar > .searchBox:first-child { grid-column:1/-1; }
+ .filterBar .searchBox input {font-size:16px;}
+ .filterBar .searchBox {height:42px;}
+}
+
+@media (max-width:759px){.pageHeader #lastUpdated,.pageHeader .upLink {display:none;}}
+
+@media(max-width:760px){
+  .summaryStrip, #resetFilters,.pageHeader #lastUpdated,.pageHeader .upLink { display:none; }
+  .filterBar {display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:8px;margin-top:16px;}
+  .filterBar>.searchBox:first-child {grid-column:auto;}
+  .filterBar .searchBox {height:40px;padding:0 9px;gap:6px;}
+  .filterBar input {font-size:16px;letter-spacing:-.03em;}
+  .filterBar input::placeholder {font-size:12px;}
+  .listToolbar {margin-top:12px;gap:6px;flex-wrap:wrap;}
+  .coursePanel {overflow:hidden;}
+}

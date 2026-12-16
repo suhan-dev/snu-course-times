@@ -1,15 +1,17 @@
-# SNU Course Timetable Builder
+# 서울대 시간표
 
-Static GitHub Pages timetable builder for SNU course schedule data. It includes every term from 2024 first semester through 2027 first semester (regular, summer and winter sessions), with 2026 winter selected by default. Only 2027 first semester is refreshed from the official catalog (00:00 and 12:00 KST); every other term is a fixed snapshot, and terms before 2026 second semester have no Excel download. When a refresh brings new 2027-1 information (new or removed sections, professor, time, room, credit or title changes), `data/updates.js` records it and both pages show a one-time "새로 바뀐 내용" popup, which can be reopened from the "변경 내역" link.
+서울대학교 수강편람의 공개 강좌를 검색하고 주간 시간표를 만드는 정적 웹 앱입니다. 기본 학기는 2027년 1학기입니다. 월요일부터 금요일까지 다섯 열로 표시하며 시간이 겹치는 수업은 나란히 배치합니다. 토요일 수업도 검색, 저장, 학점 계산에 포함됩니다.
 
-`data/courses-data.js` is a small manifest; each term's rows are in `data/terms/<term>.js`, and the page loads only the term being viewed.
+학기별 시간표는 각 기기와 브라우저의 로컬 저장소에 보관합니다. 사이트 데이터를 지우면 저장 목록도 사라집니다. 공유 주소에는 학기와 분반 식별 정보가 담깁니다. 링크를 가진 사람은 시간표를 열 수 있습니다. 공유된 시간표를 따로 보관하려면 저장을 선택하세요.
 
-The site uses the same verified data as the term-specific Excel files and provides browser-side course/professor search, filters, a weekly timetable grid, selected-course summary, credit totals, conflict detection, local timetable files, and share links with stable course hashes.
+모바일 브라우저와 설치된 웹앱은 시간표, 강의 목록, 공유·관리의 세 탭으로 구성됩니다. 공유 링크를 직접 가져오려면 공유·관리에서 불러오기를 선택하세요. 교수 배정은 별도 페이지에서 볼 수 있습니다.
 
-`professors/` is a separate 2027-1 professor-assignment browser using the same canonical course/section records. Assignment totals count sections, not distinct course titles. Blank professors remain pending, and departments with no publicly listed courses are distinct from unassigned courses. Course, professor, level and assignment filters intersect, and CSV export contains only the filtered rows. The data refresh pipeline rebuilds all three term workbooks and both data bundles.
+## 수업 정보
 
-## Data and license
+[서울대학교 수강편람](https://sugang.snu.ac.kr/)에서 공개한 시간표를 우선합니다. 2027년 1학기 중 교시만 확인되는 강좌는 이전 정규학기 수업 기록과 공개 교시를 바탕으로 계산한 시간 범위를 보여 줄 수 있습니다. 과목 상세의 시간 정보에서 근거를 확인하세요. 확인되지 않은 강의실은 임의로 배치하지 않습니다. 수강신청 전에는 반드시 공식 수강편람을 확인하세요.
 
-The code in this repository (HTML, CSS and JavaScript) is released under the MIT License; see `LICENSE`. Lucide icons are bundled under their own license in `assets/lucide.LICENSE`.
+## 유지 관리
 
-Course and section data in `data/` and the Excel workbooks comes from Seoul National University's public course catalog (수강편람, sugang.snu.ac.kr). It is included so the site works offline and is not covered by the MIT License. Always check the official catalog before registering.
+학기별 데이터는 `data/terms/`에 있으며 `data/courses-data.js`가 각 학기의 파일을 선택합니다. 수강편람 갱신 시 `node tools/estimate.cjs`로 2027년 1학기 계산 결과를 갱신합니다. 새 공식 시간이 있거나 원본 교시 또는 학점이 달라지면 기존 계산값을 무시합니다. 교수 배정 통계는 과목번호와 분반 기준입니다.
+
+코드는 MIT 라이선스입니다. Lucide 라이선스는 `assets/lucide.LICENSE`를 참조하세요. 수강편람 자료와 엑셀 파일은 코드 라이선스에 포함되지 않습니다.

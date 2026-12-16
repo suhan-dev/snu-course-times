@@ -2,12 +2,11 @@ const termData = window.SNU_COURSE_TERMS || { "2026-2": window.SNU_COURSES };
 const termOrder = (window.SNU_COURSE_TERM_ORDER || Object.keys(termData)).filter((termId) => termData[termId]);
 const termParamName = "t";
 const shareParamName = "s";
-const defaultTermId = termData["2026-winter"] ? "2026-winter" : termOrder[0];
+const defaultTermId = window.SNU_DEFAULT_TERM_ID || termOrder[0];
 const activeTermId = resolveInitialTermId();
 const rawData = termData[activeTermId] || termData[defaultTermId];
 const rows = rawData.rows;
-const pageSize = 80;
-const dayLabels = ["월", "화", "수", "목", "금", "토"];
+const dayLabels = ["월", "화", "수", "목", "금"];
 const startMinute = 8 * 60;
 const endMinute = 22 * 60;
 const fallbackPixelsPerMinute = 0.49;
@@ -15,12 +14,19 @@ const scheduleStorageKey = `snuScheduleState:${activeTermId}`;
 const legacyScheduleStorageKey = activeTermId === "2026-2" ? "snuScheduleKeys" : `snuScheduleKeys:${activeTermId}`;
 const savedSchedulesStorageKey = `snuSavedTimetables:${activeTermId}`;
 const themeStorageKey = "snuTheme";
-const colorPalette = ["#59b8a8", "#7bbcec", "#ff8e83", "#b9a7ff", "#f3b85d", "#7fc97f", "#f7a6c8", "#58a6d6"];
+// Course color, label, and surface in both appearances. No outline is needed to identify a course.
+const courseTints = {
+    "#3478f6": ["#deebfd","#163c7b","#314660","#eef6ff"],
+    "#eb4c46": ["#fbe4e2","#75261e","#5b383b","#fff0ec"],
+    "#63ca56": ["#e1f4e2","#235820","#2b493e","#e2fff1"],
+    "#bb3ed9": ["#f4e2f9","#662679","#4d3a5d","#f9efff"],
+    "#ffcc00": ["#fff8d5","#675100","#514529","#fff5d7"]
+};
+const colorPalette=Object.keys(courseTints);
 const strictCompactQueries = new Set(["전자기"]);
 const englishLectureQueries = new Set(["영강", "영어강의", "영어강좌", "englishlecture", "english"]);
 
 let visibleRows = [];
-let renderLimit = pageSize;
 let selectedKey = "";
 let selectedKeys = [];
 let activeSavedId = "";
@@ -32,7 +38,6 @@ let pendingRenameId = "";
 
 const els = {
   visibleCount: document.querySelector("#visibleCount"),
-  resultNote: document.querySelector("#resultNote"),
   courseResults: document.querySelector("#courseResults"),
   courseSearch: document.querySelector("#courseSearchInput"),
   professorSearch: document.querySelector("#professorSearchInput"),
@@ -40,8 +45,6 @@ const els = {
   departmentList: document.querySelector("#departmentList"),
   startTime: document.querySelector("#startTime"),
   endTime: document.querySelector("#endTime"),
-  more: document.querySelector("#moreButton"),
-  clearSchedule: document.querySelector("#clearScheduleButton"),
   saveImage: document.querySelector("#saveImageButton"),
   newSchedule: document.querySelector("#newScheduleButton"),
   shareSchedule: document.querySelector("#shareScheduleButton"),
@@ -62,8 +65,6 @@ const els = {
   detailList: document.querySelector("#detailList"),
   lastUpdated: document.querySelector("#lastUpdatedText"),
   termSelect: document.querySelector("#termSelect"),
-  termEyebrow: document.querySelector("#termEyebrow"),
-  excelDownload: document.querySelector("#excelDownloadLink"),
   documentName: document.querySelector("#documentName"),
   documentStatus: document.querySelector("#documentStatus"),
   toast: document.querySelector("#toast"),
@@ -93,11 +94,32 @@ rows.forEach((row) => {
   const hash = courseShareHash(row);
   if (!rowKeyByShareHash.has(hash)) rowKeyByShareHash.set(hash, row.key);
 });
-const initialShareHashes = readShareHashesFromLocation();
+const incomingURL = new URL(location.href);
+const sharedList = readShareHashesFromLocation();
+const requestedTerm = incomingURL.searchParams.get("t");
+const checksum = incomingURL.searchParams.get("c");
+const malformedShare = (incomingURL.searchParams.has("s") || incomingURL.searchParams.has("c")) && (
+  ["s","c","t"].some(k=>incomingURL.searchParams.getAll(k).length>1) ||
+  !sharedList.length || (!!requestedTerm && !termOrder.includes(requestedTerm)) ||
+  (checksum !== null && (!requestedTerm || incomingURL.searchParams.get("s")!==sharedList.join(".") || checksum !== shareChecksum(activeTermId, sharedList))) ||
+  !keysFromShareHashes(sharedList).length
+);
+const initialShareHashes = malformedShare ? [] : sharedList;
+let viewingShare = Boolean(initialShareHashes.length);
+function shareChecksum(term, hashes) {
+  return hashString64([term,...hashes].join("|"));
+}
+function startEditing() {
+  if (viewingShare) {
+    viewingShare=false;
+    removeShareParamsFromUrl();
+  }
+}
+
 savedSchedules = loadSavedSchedules();
 activeSavedId = initialShareHashes.length ? "" : loadActiveSavedId();
 selectedKeys = initialShareHashes.length ? keysFromShareHashes(initialShareHashes) : loadSelectedKeys();
-selectedKey = selectedKeys[0] || "";
+selectedKey=selectedKeys[0] || "";
 const timeOptions = [
   ["", "전체"],
   ...Array.from(new Set(rows.map(firstTimeForFilter).filter(Boolean)))
@@ -106,8 +128,12 @@ const timeOptions = [
 ];
 
 function setup() {
+  try { sessionStorage.setItem("snuActiveTerm",activeTermId); } catch {}
+  initMeetings();
+  window.lucide?.createIcons({attrs:{"aria-hidden":"true","stroke-width":1.85}});
   renderTermChrome();
-  applyTheme(loadTheme());
+  renderThemeButtons();
+  window.addEventListener("snu-theme",renderThemeButtons);
   requestDurableStorage();
   renderLastUpdated();
   persistScheduleState();
@@ -127,21 +153,20 @@ function setup() {
 
   document.querySelectorAll(".searchPanel input, .searchPanel select").forEach((input) => {
     input.addEventListener("input", () => {
-      renderLimit = pageSize;
+      els.courseResults.scrollTop=0;
       applyFilters();
     });
   });
 
-  els.more.addEventListener("click", () => {
-    renderLimit += pageSize;
-    renderResults();
-  });
+  els.courseResults.addEventListener("scroll", queueWindowUpdate, {passive:true});
+  if (window.ResizeObserver) new ResizeObserver(queueWindowUpdate).observe(els.courseResults);
   els.saveImage.addEventListener("click", downloadTimetableImage);
   els.newSchedule.addEventListener("click", createNewSchedule);
   els.shareSchedule.addEventListener("click", shareCurrentSchedule);
   els.saveSchedule.addEventListener("click", saveCurrentSchedule);
   els.saveAsSchedule.addEventListener("click", saveCurrentScheduleAs);
   els.loadSchedule.addEventListener("click", openLoadScheduleModal);
+  byId("shareImport").addEventListener("submit",openSharedTimetable);
   els.closeLoadModal.addEventListener("click", closeLoadScheduleModal);
   els.loadModal.addEventListener("click", (event) => {
     if (event.target === els.loadModal) closeLoadScheduleModal();
@@ -156,18 +181,17 @@ function setup() {
     if (event.key === "Escape") closeSaveNameModal();
   });
   els.themeToggle.addEventListener("click", () => {
-    applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark", true);
+    window.SNUTheme.toggle();
   });
   els.termSelect?.addEventListener("change", changeTerm);
-  els.clearSchedule.addEventListener("click", () => {
-    selectedKeys = [];
-    selectedKey = visibleRows[0]?.key || "";
-    persistScheduleState();
-    renderAll();
-  });
-  window.addEventListener("pagehide", persistScheduleState);
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "hidden") persistScheduleState();
+  // Mutations are saved at the point of editing. An old background tab must not
+  // overwrite a newer draft when its visibility changes.
+  window.addEventListener("storage",event=>{
+    if(event.key!==savedSchedulesStorageKey)return;
+    savedSchedules=loadSavedSchedules();
+    updateDocumentState();
+    renderMobileLibrary();
+    if(!els.loadModal.hidden && !smallScreen.matches)renderSavedScheduleList();
   });
   window.addEventListener("resize", () => {
     window.clearTimeout(resizeTimer);
@@ -177,13 +201,14 @@ function setup() {
     }, 80);
   });
 
+  initSmallScreen();
   applyFilters();
   renderSchedule();
-  if (initialShareHashes.length) {
-    showToast(selectedKeys.length ? "공유 시간표를 불러왔습니다." : "불러올 수 있는 과목이 없습니다.");
-  }
-  // Consume direct term links too, so later term changes are not overridden by the URL.
-  removeShareParamsFromUrl();
+  if (malformedShare) showToast("학기 또는 과목 정보가 올바르지 않아 공유 링크를 열 수 없습니다.");
+  if (viewingShare) {
+    const count=new Set(initialShareHashes).size-selectedKeys.length;
+    showToast(count ? "공유 과목 중 "+count+"개는 현재 수강편람에 없습니다." : "공유 시간표를 열었습니다.");
+  } else removeShareParamsFromUrl();
   window.requestAnimationFrame(() => {
     buildTimeAxis();
     renderSchedule();
@@ -225,13 +250,7 @@ function renderTermChrome() {
     });
   }
   const label = rawData.meta?.label || rawData.meta?.term || activeTermId;
-  if (els.termEyebrow) els.termEyebrow.textContent = `서울대학교 수강편람 · ${label}`;
-  if (els.excelDownload) {
-    const workbookUrl = rawData.meta?.workbookUrl || "";
-    els.excelDownload.href = workbookUrl || "#";
-    els.excelDownload.hidden = !workbookUrl;
-  }
-  document.title = `${label} SNU 시간표 빌더`;
+  document.title = `서울대 시간표 · ${label}`;
 }
 
 function changeTerm(event) {
@@ -241,7 +260,10 @@ function changeTerm(event) {
   try {
     sessionStorage.setItem("snuActiveTerm", nextTermId);
   } catch {}
-  window.location.reload();
+  const url=new URL(location.href);
+  url.search="";
+  url.searchParams.set("t",nextTermId);
+  location.replace(url);
 }
 
 function renderLastUpdated() {
@@ -251,14 +273,12 @@ function renderLastUpdated() {
     els.lastUpdated.textContent = fetchedAt ? `지난 학기 기록 · ${formatUpdatedAt(fetchedAt)} 수집` : "지난 학기 기록";
     return;
   }
-  els.lastUpdated.textContent = fetchedAt ? `마지막 업데이트 ${formatUpdatedAt(fetchedAt)}` : "업데이트 시간 확인 중";
+  els.lastUpdated.textContent = fetchedAt ? `${formatUpdatedAt(fetchedAt)} 업데이트` : "업데이트 시간 확인 중";
 }
 
 function formatUpdatedAt(value) {
-  const match = value.match(/^(\d{4})-(\d{2})-(\d{2})\s+(\d{2}):(\d{2})/);
-  if (!match) return value;
-  const [, year, month, day, hour, minute] = match;
-  return `${year}.${month}.${day} ${hour}:${minute}`;
+  const date=String(value).match(/^(\d{4})[-.](\d{2})[-.](\d{2})/);
+  return date ? date.slice(1).join(".") : "";
 }
 
 async function requestDurableStorage() {
@@ -269,23 +289,12 @@ async function requestDurableStorage() {
   }
 }
 
-function loadTheme() {
-  try {
-    const saved = localStorage.getItem(themeStorageKey) || localStorage.getItem("snuTheme:2026-2");
-    return saved === "dark" ? "dark" : "light";
-  } catch {
-    return document.documentElement.dataset.theme === "dark" ? "dark" : "light";
-  }
-}
-
-function applyTheme(theme, persist = false) {
-  const isDark = theme === "dark";
-  document.documentElement.dataset.theme = isDark ? "dark" : "light";
-  els.themeToggle?.setAttribute("aria-pressed", String(isDark));
-  if (els.themeToggleText) els.themeToggleText.textContent = isDark ? "라이트모드" : "다크모드";
-  try {
-    if (persist) localStorage.setItem(themeStorageKey, isDark ? "dark" : "light");
-  } catch {}
+function renderThemeButtons() {
+  const dark=document.documentElement.dataset.theme==="dark";
+  const label=dark?"라이트모드":"다크모드";
+  els.themeToggle.setAttribute("aria-pressed",String(dark));
+  els.themeToggle.setAttribute("aria-label",label);
+  els.themeToggleText.textContent=label;
 }
 
 function stableCourseId(row) {
@@ -379,8 +388,15 @@ function saveSavedSchedules() {
   try {
     savedSchedules.activeId = activeSavedId;
     localStorage.setItem(savedSchedulesStorageKey, JSON.stringify(savedSchedules));
+    renderMobileLibrary();
+    return true;
   } catch {
-    showToast("브라우저 저장 공간을 사용할 수 없습니다.");
+    savedSchedules=loadSavedSchedules();
+    activeSavedId=loadActiveSavedId();
+    updateDocumentState();
+    renderMobileLibrary();
+    showToast("저장하지 못했습니다. 브라우저의 저장 공간과 설정을 확인하세요.");
+    return false;
   }
 }
 
@@ -456,7 +472,7 @@ function defaultSaveName() {
 function updateDocumentState() {
   const saved = currentSavedSchedule();
   const dirty = isDocumentDirty();
-  const name = saved?.name || "제목 없음";
+  const name = saved?.name || (viewingShare ? "공유 시간표" : "제목 없음");
   if (els.documentName) {
     els.documentName.textContent = name;
     els.documentName.title = name;
@@ -486,12 +502,15 @@ function readShareHashesFromLocation() {
 
 function removeShareParamsFromUrl() {
   if (!window.history?.replaceState) return;
-  window.history.replaceState(null, document.title, `${window.location.origin}${window.location.pathname}`);
+  const url=new URL(location.href);
+  for (const param of ["s","c"]) url.searchParams.delete(param);
+  try { window.history.replaceState(null,document.title,url); } catch {}
 }
 
 function loadSelectedKeys() {
   try {
     const parsed = JSON.parse(localStorage.getItem(scheduleStorageKey) || "null");
+    if (Array.isArray(parsed?.selectedKeys) && parsed.selectedKeys.length===0) return [];
     const storedKeys = keysFromSavedSchedule(parsed);
     if (storedKeys.length) return storedKeys;
     if (Array.isArray(parsed)) {
@@ -519,6 +538,7 @@ function loadLegacySelectedKeys() {
 }
 
 function persistScheduleState() {
+  if (viewingShare) return;
   const validKeys = uniqueValidKeys(selectedKeys);
   const selectedRow = validKeys.includes(selectedKey) ? rowByKey.get(selectedKey) : null;
   selectedKeys = validKeys;
@@ -607,13 +627,16 @@ function courseSearchScore(row, query) {
 
   const nameIndex = compactName.indexOf(compactQuery);
   if (nameIndex !== -1) return 30 + nameIndex + compactName.length / 100;
-  if (strictCompactQueries.has(compactQuery)) return Number.POSITIVE_INFINITY;
+  if (strictCompactQueries.has(compactQuery) && !compactNormalize(row.professor).includes(compactQuery)) return Number.POSITIVE_INFINITY;
 
+  if(window.SNU_PROFESSOR_SEARCH.initialMatch(row.courseName,query))return 90;
   const orderedMatch = orderedCharacterMatch(row.courseName, normalizedQuery);
   if (orderedMatch) return 100 + orderedMatch.start * 4 + orderedMatch.span + compactName.length / 100;
 
   const codeIndex = compactCode.indexOf(compactQuery);
   if (codeIndex !== -1) return 1000 + codeIndex + compactCode.length / 100;
+  if (compactNormalize(row.professor).includes(compactQuery)) return 500;
+  if (compactNormalize(row.courseCode+row.section).includes(compactQuery)) return 1100;
   return Number.POSITIVE_INFINITY;
 }
 
@@ -640,7 +663,7 @@ function matchesTime(row, start, end) {
 }
 
 function firstTimeForFilter(row) {
-  return row.earliestStart || periodsByKey.get(row.key)?.[0]?.time || "";
+  return row.earliestStart || periodsByKey.get(row.key)?.[0]?.time || (row.timeSlots || "").match(/\d\d:\d\d/g)?.sort()[0] || "";
 }
 
 function applyFilters() {
@@ -655,7 +678,14 @@ function applyFilters() {
   const start = els.startTime.value;
   const end = els.endTime.value;
 
+  const freeOnly=smallScreen.matches && byId("fitsSchedule").checked && selectedKeys.length>0;
+  const taken=freeOnly ? selectedRows().flatMap(parseBlocks) : [];
   visibleRows = rows.filter((row) => {
+    if(freeOnly){
+      if(selectedKeys.includes(row.key))return false;
+      const times=parseBlocks(row);
+      if(!times.length || times.some(b=>!dayLabels.includes(b.day) || taken.some(other=>other.day===b.day && other.start<b.end && b.start<other.end))) return false;
+    }
     if (!categories.has(row.category)) return false;
     if (!grades.has(row.grade)) return false;
     if (!majors.has(row.majorBinary)) return false;
@@ -679,87 +709,151 @@ function applyFilters() {
   }
 
   renderResults();
-  renderDetail(rowByKey.get(selectedKey));
+  selectCourse(rowByKey.get(selectedKey));
 }
 
 function renderAll() {
-  renderResults();
+  if (byId("fitsSchedule").checked)applyFilters();
+  else renderResults();
   renderSchedule();
   renderDetail(rowByKey.get(selectedKey));
 }
 
-function renderResults() {
-  const shown = visibleRows.slice(0, renderLimit);
-  const frag = document.createDocumentFragment();
+function labelNode(tag,cl,text) {
+  const node=document.createElement(tag);
+  node.className=cl;
+  node.textContent=text;
+  return node;
+}
 
-  shown.forEach((row) => {
-    const card = document.createElement("article");
-    card.className = `courseCard${row.key === selectedKey ? " selected" : ""}`;
+function listTime(row) {
+  if(row.schedule || estimateFor(row)) return readableTimes(row);
+  return row.timeSlots ? "교시 "+row.timeSlots : "";
+}
 
-    const header = document.createElement("div");
-    header.className = "courseCardHeader";
+function selectCourse(row) {
+  if(!row){renderDetail();return;}
+  selectedKey=row.key;
+  for(const article of document.querySelectorAll(".courseCard,.selectedCard")) {
+    article.classList.toggle("selected",article.dataset.course===row.key);
+    article.querySelector(".rowInfo")?.setAttribute("aria-current",String(article.dataset.course===row.key));
+  }
+  renderDetail(row);
+}
 
-    const titleWrap = document.createElement("div");
-    const titleLine = document.createElement("div");
-    titleLine.className = "courseTitleLine";
-    const title = document.createElement("h3");
-    title.textContent = row.courseName;
-    titleLine.append(title);
-    if (row.isEnglishLecture) {
-      const englishBadge = document.createElement("span");
-      englishBadge.className = "miniBadge englishBadge";
-      englishBadge.textContent = "영강";
-      englishBadge.title = "영어강의";
-      titleLine.append(englishBadge);
-    }
-    const meta = document.createElement("p");
-    meta.className = "courseMeta";
-    meta.textContent = [
-      row.category,
-      row.grade,
-      row.department || "학과 미지정",
-      row.professor || "교수 미지정",
-      `${row.courseCode}-${row.section}`,
-    ].join(" · ");
-    meta.title = `${row.category} · ${row.grade} · ${row.department || "학과 미지정"} · ${row.professor || "교수 미지정"} · ${row.courseCode}-${row.section}`;
-    titleWrap.append(titleLine, meta);
-
-    const add = document.createElement("button");
-    const alreadyAdded = selectedKeys.includes(row.key);
-    add.className = `addButton${alreadyAdded ? " isRemove" : ""}`;
-    add.type = "button";
-    add.textContent = alreadyAdded ? "삭제" : "추가";
-    add.setAttribute("aria-label", alreadyAdded ? `${row.courseName} 삭제` : `${row.courseName} 추가`);
-    add.addEventListener("click", (event) => {
-      event.stopPropagation();
-      if (alreadyAdded) removeCourse(row.key);
-      else addCourse(row.key);
-    });
-
-    header.append(titleWrap, add);
-
-    const time = document.createElement("p");
-    time.className = "courseTime";
-    time.textContent = roomLine(row);
-    time.title = time.textContent;
-
-    card.append(header, time);
-    card.addEventListener("click", () => {
-      selectedKey = row.key;
-      renderResults();
-      renderDetail(row);
-    });
-    frag.append(card);
+function rowInfo(row,selectedList) {
+  const button=document.createElement("button");
+  button.type="button";button.className="rowInfo";
+  button.setAttribute("aria-current",String(row.key===selectedKey));
+  const heading=labelNode("span","courseTitleLine","");
+  heading.append(labelNode("strong","rowCourse",row.courseName));
+  if (row.isEnglishLecture) heading.append(englishIndicator());
+  const prof=publicLabel(row.professor);
+  const schedule=listTime(row);
+  const code=[row.courseCode,row.section].join("-");
+  const room=roomNames(row.lectureRoom);
+  const meta=[prof,row.department].filter(Boolean).join(" · ");
+  button.title=[row.courseName,code,meta,...meetingSummary(row)].filter(Boolean).join(" · ");
+  button.setAttribute("aria-label",row.courseName+" "+row.section+" 강의 상세");
+  if(selectedList) {
+    if (prof) heading.append(labelNode("span","chosenProf",prof));
+    button.append(heading);
+    button.append(labelNode("span","chosenTimes",schedule||code));
+  } else {
+    heading.append(labelNode("span","sectionId",row.section+"분반"));
+    button.append(heading);
+    const line=labelNode("span","courseMeta",[meta,row.credits?row.credits+"학점":""].filter(Boolean).join(" · "));
+    button.append(line);
+    if(schedule) button.append(labelNode("span","courseTime",[schedule,room.length===1?room[0]:""].filter(Boolean).join(" · ")));
+  }
+  button.addEventListener("click",()=>{
+    selectCourse(row);
+    if (smallScreen.matches) showDetailSheet(row);
   });
+  return button;
+}
 
-  els.courseResults.replaceChildren(frag);
-  els.visibleCount.textContent = visibleRows.length.toLocaleString("ko-KR");
-  els.resultNote.textContent = `${Math.min(renderLimit, visibleRows.length).toLocaleString("ko-KR")} / ${visibleRows.length.toLocaleString("ko-KR")}`;
-  els.more.hidden = shown.length >= visibleRows.length;
+let lastWindowStart=-1;
+let lastWindowEnd=-1;
+let pendingWindow=0;
+
+function queueWindowUpdate(){
+  if (pendingWindow) return;
+  pendingWindow=requestAnimationFrame(()=>{
+    pendingWindow=0;
+    paintResults(false);
+  });
+}
+
+function renderResults() {
+  const count=visibleRows.length.toLocaleString("ko-KR");
+  els.visibleCount.hidden=visibleRows.length===rows.length;
+  els.visibleCount.textContent=count+"개";
+  document.getElementById("showResults").textContent="검색 결과 "+count+"개 보기";
+  refreshFilterState();
+  paintResults(true);
+}
+
+function paintResults(force) {
+  const list=els.courseResults;
+  const height=parseFloat(getComputedStyle(list).getPropertyValue("--course-row-height")) || 80;
+  const limit=visibleRows.length;
+  const scroll=Math.min(list.scrollTop,Math.max(0,limit*height-list.clientHeight));
+  const start=Math.max(0,Math.floor(scroll/height)-8);
+  const end=Math.min(limit,Math.ceil((scroll+list.clientHeight)/height)+8);
+  if(!force && lastWindowStart===start && lastWindowEnd===end)return;
+  lastWindowStart=start;lastWindowEnd=end;
+  clearCoursePreview();
+  const shown=visibleRows.slice(start,end);
+  const active=document.activeElement;
+  const focused=active?.closest(".courseCard")?.dataset.course;
+  const focusAction=active?.classList.contains("addButton");
+  const spacer=n=>{
+    const node=document.createElement("div");
+    node.setAttribute("aria-hidden","true");
+    node.style.height=(n*height)+"px";
+    return node;
+  };
+  const frag=document.createDocumentFragment();
+  if(start)frag.append(spacer(start));
+  let index=start;
+  for(const row of shown) {
+    const card=document.createElement("article");
+    card.setAttribute("role","listitem");
+    card.setAttribute("aria-posinset",String(++index));
+    card.setAttribute("aria-setsize",String(limit));
+    card.className="courseCard"+(row.key===selectedKey?" selected":"");
+    card.dataset.course=row.key;
+    card.addEventListener("mouseenter",()=>{ if(matchMedia("(hover:hover)").matches) previewCourse(row); });
+    card.addEventListener("mouseleave",clearCoursePreview);
+    card.addEventListener("focusin",()=>previewCourse(row));
+    card.addEventListener("focusout",clearCoursePreview);
+    const info=rowInfo(row,false);
+    const added=selectedKeys.includes(row.key);
+    const action=labelNode("button", "addButton"+(added?" isRemove":""),added?"삭제":"추가");
+    action.type="button";
+    action.setAttribute("aria-label",row.courseName+" "+row.section+"분반 "+action.textContent);
+    action.addEventListener("click",()=>added ? removeCourse(row.key) : addCourse(row.key));
+    card.append(info,action);
+    frag.append(card);
+  }
+  if (!shown.length) {
+    const empty=labelNode("div","noCourses","");
+    empty.append(labelNode("strong","","검색 결과가 없습니다"),labelNode("p","","과목명이나 검색 조건을 바꿔 보세요."));
+    frag.append(empty);
+  }
+  if(end<limit)frag.append(spacer(limit-end));
+  list.replaceChildren(frag);
+  list.scrollTop=scroll;
+  if(focused) {
+    const row=[...list.querySelectorAll(".courseCard")].find(r=>r.dataset.course===focused);
+    row?.querySelector(focusAction?".addButton":".rowInfo")?.focus({preventScroll:true});
+  }
 }
 
 function addCourse(key) {
   if (!selectedKeys.includes(key)) {
+    startEditing();
     selectedKeys.push(key);
     selectedKey = key;
     persistScheduleState();
@@ -768,6 +862,7 @@ function addCourse(key) {
 }
 
 function removeCourse(key) {
+  startEditing();
   selectedKeys = selectedKeys.filter((item) => item !== key);
   if (selectedKey === key) selectedKey = selectedKeys[0] || visibleRows[0]?.key || "";
   persistScheduleState();
@@ -809,6 +904,7 @@ function buildShareUrl() {
   const hashes = uniqueShareHashesForKeys(selectedKeys);
   url.searchParams.set(termParamName, activeTermId);
   url.searchParams.set(shareParamName, hashes.join("."));
+  url.searchParams.set("c",shareChecksum(activeTermId,hashes));
   return url.toString();
 }
 
@@ -817,9 +913,13 @@ async function shareCurrentSchedule() {
     showToast("공유할 과목이 없습니다.");
     return;
   }
+  if (smallScreen.matches && navigator.share && location.protocol==="https:") {
+    try { await navigator.share({title:document.title,url:buildShareUrl()});return; }
+    catch (err) {if(err.name==="AbortError")return;}
+  }
   const copied = await copyText(buildShareUrl());
   const stats = scheduleStatsForKeys(selectedKeys);
-  showToast(copied ? `현재 시간표 ${stats.credits}학점 시간표 기준으로 URL이 복사되었습니다.` : "URL 복사에 실패했습니다.");
+  showToast(copied ? `${rawData.meta.label} · ${stats.credits}학점 시간표 링크를 복사했습니다.` : "URL 복사에 실패했습니다.");
 }
 
 function nextScheduleName() {
@@ -846,7 +946,7 @@ function saveCurrentSchedule() {
     id: previous.id,
   };
   activeSavedId = previous.id;
-  saveSavedSchedules();
+  if(!saveSavedSchedules())return;
   persistScheduleState();
   renderSchedule();
   updateDocumentState();
@@ -885,10 +985,11 @@ function confirmNamedSave() {
     renameSavedSchedule(pendingRenameId, name);
     return;
   }
+  startEditing();
   const record = createScheduleRecord(name);
   savedSchedules.items.unshift(record);
   activeSavedId = record.id;
-  saveSavedSchedules();
+  if(!saveSavedSchedules())return;
   persistScheduleState();
   closeSaveNameModal();
   renderSchedule();
@@ -897,17 +998,19 @@ function confirmNamedSave() {
 }
 
 function confirmDiscardIfDirty() {
-  if (!isDocumentDirty()) return true;
+  if (viewingShare || !isDocumentDirty()) return true;
   return window.confirm("저장되지 않은 변경사항이 있습니다. 계속할까요?");
 }
 
 function createNewSchedule() {
   if (!confirmDiscardIfDirty()) return;
+  startEditing();
   selectedKeys = [];
   selectedKey = visibleRows[0]?.key || "";
   activeSavedId = "";
   persistScheduleState();
   renderAll();
+  if(smallScreen.matches)displayPanel("week");
   showToast("새 시간표를 만들었습니다.");
 }
 
@@ -924,9 +1027,47 @@ function formatSavedAt(value) {
   }).format(date);
 }
 
+// Accept share parameters, never navigate to a pasted host or pathname.
+function openSharedTimetable(event) {
+  event.preventDefault();
+  const field=byId("pastedSchedule");
+  const error=byId("linkError");
+  const reject=message=>{ error.hidden=false; error.textContent=message; field.focus(); };
+  let source;
+  try { source=new URL(field.value.trim()); }
+  catch { return reject("복사한 시간표 링크 전체를 붙여넣어 주세요."); }
+  const thisPage=new URL(location.href);
+  const path=new URL("./",thisPage);
+  const local=source.origin===thisPage.origin && source.protocol===thisPage.protocol &&
+    source.pathname.startsWith(path.pathname) &&
+    ["","index.html"].includes(source.pathname.slice(path.pathname.length));
+  const official=source.origin==="https://suhan-dev.github.io" && /^\/snu-course-times\/(index\.html)?$/.test(source.pathname);
+  if (!local&&!official) return reject("서울대 시간표에서 복사한 링크를 입력해 주세요.");
+  const params=source.searchParams;
+  const hashes=parseShareHashList(params.get("s"));
+  const term=params.get("t") || "2026-2";
+  const check=params.get("c");
+  if(!termOrder.includes(term)|| !hashes.length || ["t","s","c"].some(k=>params.getAll(k).length>1) ||
+    hashes.some(h=>!/^[0-9a-z]{13}$/.test(h)) ||
+    (check!==null&&(!params.get("t")||params.get("s")!==hashes.join(".")||check!==shareChecksum(term,hashes)))) {
+    return reject("학기나 과목 정보가 올바르지 않습니다. 링크를 다시 복사해 주세요.");
+  }
+  if(term===activeTermId&&!keysFromShareHashes(hashes).length)return reject("이 학기에서 해당 강의를 찾을 수 없습니다.");
+  thisPage.search="";thisPage.hash="";
+  thisPage.searchParams.set("t",term);
+  thisPage.searchParams.set("s",hashes.join("."));
+  if(check!==null)thisPage.searchParams.set("c",check);
+  error.hidden=true;
+  if(thisPage.href===location.href) { closeLoadScheduleModal();if(smallScreen.matches)displayPanel("week");return; }
+  location.assign(thisPage.href);
+}
+
 function openLoadScheduleModal() {
-  renderSavedScheduleList();
+  byId("linkError").hidden=true;
+  byId("pastedSchedule").value="";
+  if(!smallScreen.matches)renderSavedScheduleList();
   els.loadModal.hidden = false;
+  byId("pastedSchedule").focus({preventScroll:true});
 }
 
 function closeLoadScheduleModal() {
@@ -952,7 +1093,7 @@ function renderSavedScheduleList() {
     const keys = keysFromSavedSchedule(schedule);
     const stats = scheduleStatsForKeys(keys);
     const meta = document.createElement("p");
-    meta.textContent = `${stats.count}과목 · ${stats.credits}학점 · ${formatSavedAt(schedule.updatedAt) || "저장 시간 미확인"}`;
+    meta.textContent = `${stats.count}과목 · ${stats.credits}학점`;
     info.append(title, meta);
 
     const actions = document.createElement("div");
@@ -971,6 +1112,7 @@ function renderSavedScheduleList() {
     remove.type = "button";
     remove.className = "ghostButton smallButton dangerButton";
     remove.textContent = "삭제";
+    remove.setAttribute("aria-label",schedule.name+" 삭제");
     remove.addEventListener("click", () => deleteSavedSchedule(schedule.id));
     actions.append(load, rename, remove);
     item.append(info, actions);
@@ -1000,26 +1142,27 @@ function renameSavedSchedule(id, name) {
   if (!schedule) return;
   schedule.name = name;
   schedule.updatedAt = new Date().toISOString();
-  saveSavedSchedules();
+  if(!saveSavedSchedules())return;
   closeSaveNameModal();
   pendingRenameId = "";
   if (activeSavedId === id) updateDocumentState();
-  renderSavedScheduleList();
-  openLoadScheduleModal();
+  if(!smallScreen.matches)openLoadScheduleModal();
   showToast("시간표 이름을 변경했습니다.");
 }
 
 function loadSavedSchedule(id) {
-  if (id !== activeSavedId && !confirmDiscardIfDirty()) return;
+  if (!confirmDiscardIfDirty()) return;
   const schedule = savedSchedules.items.find((item) => item.id === id);
   if (!schedule) return;
+  startEditing();
   selectedKeys = keysFromSavedSchedule(schedule);
   selectedKey = selectedKeys[0] || visibleRows[0]?.key || "";
   activeSavedId = schedule.id;
-  saveSavedSchedules();
+  if(!saveSavedSchedules())return;
   persistScheduleState();
   closeLoadScheduleModal();
   renderAll();
+  if(smallScreen.matches)displayPanel("week");
   showToast("저장된 시간표를 불러왔습니다.");
 }
 
@@ -1028,9 +1171,9 @@ function deleteSavedSchedule(id) {
   if (!schedule || !window.confirm(`'${schedule.name}' 시간표를 삭제할까요?`)) return;
   savedSchedules.items = savedSchedules.items.filter((item) => item.id !== id);
   if (activeSavedId === id) activeSavedId = "";
-  saveSavedSchedules();
+  if(!saveSavedSchedules())return;
   persistScheduleState();
-  renderSavedScheduleList();
+  if(!smallScreen.matches)renderSavedScheduleList();
   renderSchedule();
   updateDocumentState();
 }
@@ -1055,7 +1198,7 @@ function currentPixelsPerMinute() {
 
 function parseBlocks(row) {
   const blocks = [];
-  const source = row.schedule || "";
+  const source = row.schedule || estimateFor(row)?.schedule || "";
   const pattern = /([월화수목금토])\(([^)]+)\)/g;
   let match;
   while ((match = pattern.exec(source))) {
@@ -1074,7 +1217,7 @@ function parseBlocks(row) {
 }
 
 function parsePublishedPeriods(row) {
-  if (row.schedule || !row.timeSlots) return [];
+  if (row.schedule || estimateFor(row) || !row.timeSlots) return [];
   const periods = new Map();
   for (const token of row.timeSlots.split(",")) {
     const match = /^([월화수목금토])\s+([01]\d|2[0-3]):([0-5]\d)$/.exec(token.trim());
@@ -1087,41 +1230,8 @@ function parsePublishedPeriods(row) {
   return [...periods.values()].sort((left, right) => left.at - right.at);
 }
 
-function periodMarkerGroups(items) {
-  const groups = new Map();
-  items.forEach((row, index) => {
-    for (const period of periodsByKey.get(row.key) || []) {
-      const key = `${period.day} ${period.time}`;
-      if (!groups.has(key)) groups.set(key, { ...period, entries: [] });
-      groups.get(key).entries.push({ row, color: colorPalette[index % colorPalette.length] });
-    }
-  });
-  return groups.values();
-}
-
 function selectedRows() {
   return selectedKeys.map((key) => rowByKey.get(key)).filter(Boolean);
-}
-
-function conflictKeys(items) {
-  const conflicts = new Set();
-  const byDay = new Map(dayLabels.map((day) => [day, []]));
-  items.forEach((row) => {
-    parseBlocks(row).forEach((block) => {
-      byDay.get(block.day)?.push({ ...block, key: row.key });
-    });
-  });
-  byDay.forEach((blocks) => {
-    for (let i = 0; i < blocks.length; i += 1) {
-      for (let j = i + 1; j < blocks.length; j += 1) {
-        if (blocks[i].start < blocks[j].end && blocks[j].start < blocks[i].end) {
-          conflicts.add(blocks[i].key);
-          conflicts.add(blocks[j].key);
-        }
-      }
-    }
-  });
-  return conflicts;
 }
 
 function buildTimeAxis() {
@@ -1131,133 +1241,52 @@ function buildTimeAxis() {
     const label = document.createElement("div");
     label.className = "timeLabel";
     label.style.top = `${(minute - startMinute) * pixelsPerMinute}px`;
-    label.textContent = formatHour(minute);
+    label.textContent=smallScreen.matches?String(minute/60):formatHour(minute);
+    label.setAttribute("aria-label",formatHour(minute));
     frag.append(label);
   }
   els.timeAxis.replaceChildren(frag);
 }
 
-function renderSchedule() {
-  const pixelsPerMinute = currentPixelsPerMinute();
-  const items = selectedRows();
-  const conflicts = conflictKeys(items);
-  const columns = new Map();
-  dayLabels.forEach((day) => {
-    const col = document.createElement("div");
-    col.className = "dayColumn";
-    col.dataset.day = day;
-    columns.set(day, col);
-  });
-
-  items.forEach((row, index) => {
-    const color = colorPalette[index % colorPalette.length];
-    parseBlocks(row).forEach((block) => {
-      const column = columns.get(block.day);
-      if (!column) return;
-      const el = document.createElement("button");
-      el.type = "button";
-      const heightPx = (block.end - block.start) * pixelsPerMinute;
-      const densityClass = heightPx < 28 ? " isMicro" : heightPx < 56 ? " isTiny" : heightPx < 76 ? " isCompact" : " isFull";
-      el.className = `courseBlock${densityClass}${conflicts.has(row.key) ? " conflict" : ""}`;
-      el.style.top = `${Math.max(0, block.start - startMinute) * pixelsPerMinute}px`;
-      el.style.height = `${heightPx}px`;
-      el.style.background = rgbaColor(color, 0.13);
-      el.style.borderColor = color;
-      el.style.color = mixWithInk(color);
-      const blockDescription = [row.courseName, row.section, row.professor || "교수 미지정", block.label, roomText(row)]
-        .filter(Boolean)
-        .join(" · ");
-      el.title = blockDescription;
-      el.setAttribute("aria-label", blockDescription);
-      const title = `<strong>${escapeHtml(row.courseName)}</strong><span class="professorName">${escapeHtml(row.professor || "교수 미지정")}</span>`;
-      el.innerHTML = title;
-      el.addEventListener("click", () => showScheduleCourse(row));
-      column.append(el);
-    });
-  });
-
-  // Published periods are points on the grid, not intervals for conflict detection.
-  for (const { day, time, at, entries } of periodMarkerGroups(items)) {
-    const group = document.createElement("div");
-    group.className = "periodMarkers";
-    group.style.top = `${(at - startMinute) * pixelsPerMinute}px`;
-    for (const { row, color } of entries) {
-      const marker = document.createElement("button");
-      marker.type = "button";
-      marker.className = "periodMarker";
-      marker.style.setProperty("--period-color", color);
-      marker.title = `${row.courseName} ${row.section} · 임시 교시 ${day} ${time} · 정확한 시작·종료 시각 미공개`;
-      marker.setAttribute("aria-label", marker.title);
-      marker.textContent = `임시 ${row.courseName}`;
-      marker.addEventListener("click", () => showScheduleCourse(row));
-      group.append(marker);
-    }
-    columns.get(day).append(group);
-  }
-
-  els.dayColumns.replaceChildren(...dayLabels.map((day) => columns.get(day)));
-  renderSelectedList(items, conflicts);
-}
-
 function showScheduleCourse(row) {
-  selectedKey = row.key;
-  renderResults();
-  renderDetail(row);
+  selectCourse(row);
 }
 
 function renderSelectedList(items, conflicts) {
-  const credits = items.reduce((sum, row) => sum + (Number.parseFloat(row.credits) || 0), 0);
-  els.selectedCount.textContent = items.length.toLocaleString("ko-KR");
-  els.creditCount.textContent = credits.toLocaleString("ko-KR", { maximumFractionDigits: 1 });
-  els.conflictCount.textContent = conflicts.size.toLocaleString("ko-KR");
-  els.selectedNote.textContent = items.length ? `${items.length}개 선택` : "비어 있음";
-  els.conflictBanner.hidden = conflicts.size === 0;
+  const credits=items.reduce((sum,row)=>sum+(Number.parseFloat(row.credits)||0),0);
+  els.selectedCount.textContent=items.length.toLocaleString("ko-KR");
+  els.creditCount.textContent=credits.toLocaleString("ko-KR",{maximumFractionDigits:1});
+  els.conflictCount.textContent=String(conflicts.size);
+  els.selectedNote.textContent=items.length ? items.length+"과목 · "+els.creditCount.textContent+"학점" : "";
+  els.conflictBanner.hidden=!conflicts.size;
   updateDocumentState();
-
-  if (!items.length) {
-    const empty = document.createElement("p");
-    empty.className = "courseMeta";
-    empty.textContent = "왼쪽 검색 결과에서 과목을 추가하면 시간표에 표시됩니다.";
-    els.selectedCourses.replaceChildren(empty);
-    return;
-  }
-
-  const frag = document.createDocumentFragment();
-  items.forEach((row, index) => {
-    const card = document.createElement("article");
-    card.className = "selectedCard";
-    card.style.borderLeftColor = colorPalette[index % colorPalette.length];
-    const title = document.createElement("h3");
-    title.textContent = row.courseName;
-    const info = document.createElement("p");
-    info.textContent = [
-      `${row.courseCode}-${row.section}`,
-      row.professor || "교수 미지정",
-      scheduleSummary(row),
-      roomText(row),
-    ].filter(Boolean).join(" · ");
-    const remove = document.createElement("button");
-    remove.className = "removeButton";
-    remove.type = "button";
-    remove.textContent = "삭제";
-    remove.addEventListener("click", (event) => {
-      event.stopPropagation();
-      removeCourse(row.key);
-    });
-    card.addEventListener("click", () => {
-      selectedKey = row.key;
-      renderResults();
-      renderDetail(row);
-    });
-    card.append(title, info, remove);
-    frag.append(card);
+  syncSmallHeader();
+  renderMobileLibrary();
+  const list=document.createDocumentFragment();
+  if (!items.length)list.append(labelNode("p","noSelection","강의 목록에서 수업을 추가하세요."));
+  items.forEach((row,index)=>{
+    const card=document.createElement("article");
+    card.className="selectedCard"+(row.key===selectedKey?" selected":"");
+    card.dataset.course=row.key;
+    const color=colorPalette[index%colorPalette.length];
+    card.style.setProperty("--course-dot",color);
+    const info=rowInfo(row,true);
+    const remove=labelNode("button","removeButton","삭제");
+    remove.type="button";
+    remove.setAttribute("aria-label",row.courseName+" 삭제");
+    remove.addEventListener("click",()=>removeCourse(row.key));
+    card.append(info,remove);list.append(card);
   });
-  els.selectedCourses.replaceChildren(frag);
+  const scroll=els.selectedCourses.scrollTop;
+  els.selectedCourses.replaceChildren(list);
+  els.selectedCourses.scrollTop=scroll;
 }
 
 function englishIndicator() {
   const span = document.createElement("span");
-  span.className = "miniBadge englishBadge detailTitleBadge";
+  span.className = "miniBadge englishBadge";
+  span.title="영어 강의";
+  span.setAttribute("aria-label","영어 강의");
   span.textContent = "영강";
   span.title = "영어강의";
   return span;
@@ -1271,69 +1300,61 @@ function filteredFlags(row) {
     .join(", ");
 }
 
-function roomText(row) {
-  return row.lectureRoom || row.scheduleRoom || "";
-}
-
-function scheduleSummary(row) {
-  if (row.schedule) return row.schedule;
-  return periodsByKey.has(row.key) ? `임시 교시: ${row.timeSlots}` : "시간 미공개";
-}
-
-function roomLine(row) {
-  const schedule = scheduleSummary(row);
-  const room = roomText(row);
-  return room ? `${schedule} · ${room}` : schedule;
-}
-
-function detailRow(label, value, badge = false, extraClass = "") {
-  const dt = document.createElement("dt");
-  dt.textContent = label;
-  const dd = document.createElement("dd");
-  if (extraClass) dd.className = extraClass;
-  if (badge && value) {
-    const span = document.createElement("span");
-    span.className = "badge";
-    span.textContent = value;
-    dd.append(span);
-  } else {
-    dd.textContent = value || "-";
-  }
-  return [dt, dd];
-}
-
 function renderDetail(row) {
+  const code=document.querySelector("#detailCode");
+  const panel=document.querySelector(".detailPanel");
+  panel.scrollTop=0;
+  els.detailTitle.replaceChildren();
+  els.detailList.replaceChildren();
+  code.textContent="";
   if (!row) {
-    els.detailTitle.textContent = "과목을 선택하세요";
-    els.detailList.replaceChildren();
+    els.detailTitle.textContent="과목을 선택하세요";
     return;
   }
-  els.detailTitle.replaceChildren(document.createTextNode(row.courseName));
-  if (row.isEnglishLecture) els.detailTitle.append(englishIndicator());
-  const detailRows = [
-    ...detailRow("시간표", row.schedule || "시간 미공개", Boolean(row.schedule)),
-  ];
-  if (roomText(row)) detailRows.push(...detailRow("강의실", roomText(row)));
-  if (row.scheduleRoom && row.scheduleRoom !== row.lectureRoom) detailRows.push(...detailRow("시간-강의실", row.scheduleRoom));
-  if (row.timeSlots) detailRows.push(...detailRow(periodsByKey.has(row.key) ? "임시 교시" : "필터 기준 시간대", row.timeSlots));
-  detailRows.push(
-    ...detailRow("과목번호", `${row.courseCode} / ${row.section}`),
-    ...detailRow("구분", `${row.category} · ${row.grade} · ${row.majorStatus}`),
-    ...detailRow("학과", row.department),
-    ...detailRow("담당교수", row.professor),
-    ...detailRow("학점", row.credits),
-    ...detailRow("수강신청인원/정원", row.enrollmentCapacity),
-  );
-  if (row.registrationRestriction) detailRows.push(...detailRow("수강 가능/제한", row.registrationRestriction, false, "detailText"));
-  if (row.registrationTargets) detailRows.push(...detailRow("수강반 지정", row.registrationTargets, false, "detailText"));
-  if (row.registrationNote) detailRows.push(...detailRow("수강신청 비고", row.registrationNote, false, "detailText"));
-  detailRows.push(...detailRow("시간 출처", row.scheduleSource));
-  if (row.roomSource) detailRows.push(...detailRow("강의실 출처", row.roomSource));
-  const flags = filteredFlags(row);
-  if (flags) detailRows.push(...detailRow("특이사항", flags));
-  els.detailList.replaceChildren(
-    ...detailRows,
-  );
+  code.textContent=row.courseCode+"-"+row.section;
+  els.detailTitle.append(labelNode("span","detailName",row.courseName));
+  if(row.isEnglishLecture)els.detailTitle.append(englishIndicator());
+  if(row.credits)els.detailTitle.append(labelNode("span","detailCredit",row.credits+"학점"));
+  const entries=[];
+  function add(label,value) {
+    if(!value)return;
+    entries.push(labelNode("dt","",label),labelNode("dd","",value));
+  }
+  const instructor=[publicLabel(row.professor),row.department].filter(Boolean).join(" · ");
+  add("담당",instructor);
+  const meetings=meetingSummary(row);
+  if (meetings.length) add("수업",meetings.join("\n"));
+  else {
+    if(row.timeSlots)add("교시",row.timeSlots);
+    add("강의실",roomNames(row.lectureRoom).join(", "));
+  }
+  const classification=[...new Set([row.category,row.grade,row.majorStatus].filter(x=>x&&x!=="미지정"))].join(" · ");
+  add("구분",classification);
+  add("신청 / 정원",row.enrollmentCapacity);
+  const notes=[
+    ["수강 제한",row.registrationRestriction],["수강반",row.registrationTargets],
+    ["비고",row.isEnglishLecture ? (row.registrationNote||"").replace(/^\s*ⓔ\s*$/,"") : row.registrationNote],["특이사항",filteredFlags(row)]
+  ].filter(([,text])=>text);
+  for (const [label,text] of notes) add(label,text);
+  const inference=estimateFor(row);
+  const information=[];
+  if (inference) {
+    const source=inference.source.split(", ").map(s=>s==="교시·학점"?"교시와 학점":s.replace("-","년 ")+"학기 동일 과목").join(", ");
+    information.push("정확한 수업 시간은 아직 공개되지 않았습니다. "+source+" 기준으로 종료 시각을 계산했습니다.");
+    if(row.timeSlots) information.push("수강편람 교시 · "+row.timeSlots);
+  } else {
+    if(row.scheduleSource) information.push(row.scheduleSource);
+    if(row.roomSource && row.roomSource!==row.scheduleSource)information.push(row.roomSource);
+  }
+  if (information.length) {
+    const details=document.createElement("details");
+    details.append(labelNode("summary","","시간 정보"));
+    for (const text of information) details.append(labelNode("p","",text));
+    const value=document.createElement("dd");
+    value.className="timeOrigin";value.append(details);
+    entries.push(labelNode("dt","srOnly","시간 정보"),value);
+  }
+  els.detailList.replaceChildren(...entries);
 }
 
 function escapeHtml(value) {
@@ -1342,25 +1363,6 @@ function escapeHtml(value) {
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
-}
-
-function hexToRgb(value) {
-  const match = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(value);
-  if (!match) return null;
-  return [Number.parseInt(match[1], 16), Number.parseInt(match[2], 16), Number.parseInt(match[3], 16)];
-}
-
-function rgbaColor(value, alpha) {
-  const rgb = hexToRgb(value);
-  return rgb ? `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${alpha})` : value;
-}
-
-function mixWithInk(value) {
-  const rgb = hexToRgb(value);
-  if (!rgb) return value;
-  const ink = [33, 48, 68];
-  const mixed = rgb.map((channel, index) => Math.round(channel * 0.68 + ink[index] * 0.32));
-  return `rgb(${mixed[0]}, ${mixed[1]}, ${mixed[2]})`;
 }
 
 function drawRoundedRect(ctx, x, y, width, height, radius) {
@@ -1374,29 +1376,6 @@ function drawRoundedRect(ctx, x, y, width, height, radius) {
   ctx.closePath();
 }
 
-function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight, maxLines) {
-  const words = String(text || "").split(/\s+/).filter(Boolean);
-  const lines = [];
-  let current = "";
-  words.forEach((word) => {
-    const trial = current ? `${current} ${word}` : word;
-    if (ctx.measureText(trial).width <= maxWidth) {
-      current = trial;
-      return;
-    }
-    if (current) lines.push(current);
-    current = word;
-  });
-  if (current) lines.push(current);
-
-  const output = lines.slice(0, maxLines);
-  output.forEach((line, index) => {
-    const finalLine = index === maxLines - 1 && lines.length > maxLines ? `${line.replace(/.{2}$/, "")}...` : line;
-    ctx.fillText(finalLine, x, y + index * lineHeight);
-  });
-  return output.length * lineHeight;
-}
-
 function downloadTimetableImage() {
   const items = selectedRows();
   const scale = 2;
@@ -1408,15 +1387,20 @@ function downloadTimetableImage() {
   const ctx = canvas.getContext("2d");
   ctx.scale(scale, scale);
 
-  ctx.fillStyle = "#f8fbff";
+  const dark=document.documentElement.dataset.theme==="dark";
+  ctx.fillStyle = dark?"#1c1d20":"#ffffff";
   ctx.fillRect(0, 0, width, height);
 
-  ctx.fillStyle = "#213044";
+  ctx.fillStyle = dark?"#f1f2f4":"#1c1c1e";
   ctx.font = "800 54px system-ui, -apple-system, sans-serif";
-  ctx.fillText(`${rawData.meta?.label || rawData.meta?.term || activeTermId} SNU 시간표`, 72, 92);
-  ctx.fillStyle = "#6d7a8d";
+  ctx.fillText(`${rawData.meta?.label || rawData.meta?.term || activeTermId} 수강 계획`, 72, 92);
+  ctx.fillStyle = dark?"#bfc1c8":"#656568";
   ctx.font = "700 24px system-ui, -apple-system, sans-serif";
-  ctx.fillText(`과목 ${items.length}개 · 학점 ${els.creditCount.textContent} · 마지막 업데이트 ${formatUpdatedAt(rawData.meta?.fetchedAt || "")}`, 72, 128);
+  const overlapCount=arrangeMeetings(items).conflicts.size;
+  const summary=[`과목 ${items.length}개`,`${els.creditCount.textContent}학점`];
+  if(overlapCount)summary.push(`${overlapCount}과목 시간 겹침`);
+  if(!smallScreen.matches)summary.push(formatUpdatedAt(rawData.meta?.fetchedAt||"")+" 업데이트");
+  ctx.fillText(summary.join(" · "),72,128);
 
   const tableX = 72;
   const tableY = 176;
@@ -1427,23 +1411,23 @@ function downloadTimetableImage() {
   const dayW = (tableW - timeW) / dayLabels.length;
   const minuteScale = (tableH - headerH) / (endMinute - startMinute);
 
-  ctx.fillStyle = "#ffffff";
-  drawRoundedRect(ctx, tableX, tableY, tableW, tableH, 18);
+  ctx.fillStyle = dark?"#1c1d20":"#ffffff";
+  drawRoundedRect(ctx, tableX, tableY, tableW, tableH, 4);
   ctx.fill();
-  ctx.strokeStyle = "#dce7ef";
+  ctx.strokeStyle = dark?"#3e4146":"#dbdbdd";
   ctx.lineWidth = 2;
   ctx.stroke();
 
-  ctx.fillStyle = "#f8fcff";
+  ctx.fillStyle = dark?"#202124":"#fafafa";
   ctx.fillRect(tableX + 1, tableY + 1, tableW - 2, headerH);
-  ctx.strokeStyle = "#dce7ef";
+  ctx.strokeStyle = dark?"#3e4146":"#dbdbdd";
   ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.moveTo(tableX, tableY + headerH);
   ctx.lineTo(tableX + tableW, tableY + headerH);
   ctx.stroke();
 
-  ctx.fillStyle = "#213044";
+  ctx.fillStyle = dark?"#f1f2f4":"#1c1c1e";
   ctx.font = "800 23px system-ui, -apple-system, sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
@@ -1457,16 +1441,16 @@ function downloadTimetableImage() {
   ctx.font = "700 21px system-ui, -apple-system, sans-serif";
   for (let minute = startMinute; minute <= endMinute; minute += 60) {
     const y = tableY + headerH + (minute - startMinute) * minuteScale;
-    ctx.strokeStyle = "#e5eef5";
+    ctx.strokeStyle = dark?"#36383e":"#e5e5e7";
     ctx.beginPath();
     ctx.moveTo(tableX + timeW, y);
     ctx.lineTo(tableX + tableW, y);
     ctx.stroke();
-    ctx.fillStyle = "#6d7a8d";
+    ctx.fillStyle = dark?"#bfc1c8":"#656568";
     ctx.fillText(formatHour(minute), tableX + timeW - 18, Math.min(tableY + tableH - 12, y + 8));
   }
 
-  ctx.strokeStyle = "#edf3f7";
+  ctx.strokeStyle = dark?"#303135":"#e8e8ea";
   for (let index = 0; index <= dayLabels.length; index += 1) {
     const x = tableX + timeW + dayW * index;
     ctx.beginPath();
@@ -1475,64 +1459,57 @@ function downloadTimetableImage() {
     ctx.stroke();
   }
 
-  const conflicts = conflictKeys(items);
-  items.forEach((row, index) => {
-    const color = colorPalette[index % colorPalette.length];
-    const rgb = hexToRgb(color) || [89, 184, 168];
-    parseBlocks(row).forEach((block) => {
-      const dayIndex = dayLabels.indexOf(block.day);
-      if (dayIndex === -1) return;
-      const x = tableX + timeW + dayW * dayIndex + 12;
-      const y = tableY + headerH + Math.max(0, block.start - startMinute) * minuteScale;
-      const w = dayW - 24;
-      const h = Math.max(36, (block.end - block.start) * minuteScale);
-      ctx.fillStyle = `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, 0.16)`;
-      drawRoundedRect(ctx, x, y + 7, w, Math.max(22, h - 14), 14);
-      ctx.fill();
-      ctx.strokeStyle = conflicts.has(row.key) ? "#ff6460" : color;
-      ctx.lineWidth = conflicts.has(row.key) ? 5 : 3;
-      ctx.stroke();
-      ctx.fillStyle = mixWithInk(color);
-      ctx.textAlign = "center";
-      ctx.font = "800 24px system-ui, -apple-system, sans-serif";
-      const textY = y + Math.max(34, h >= 110 ? h / 2 - 36 : h / 2 - 13);
-      const titleHeight = wrapCanvasText(ctx, row.courseName, x + w / 2, textY, w - 32, 30, h < 70 ? 1 : 2);
-      if (h >= 70) {
-        ctx.font = "700 18px system-ui, -apple-system, sans-serif";
-        const professorY = Math.min(y + h - (row.lectureRoom && h >= 110 ? 42 : 22), textY + titleHeight + 24);
-        ctx.fillText(row.professor || "교수 미지정", x + w / 2, professorY);
-        if (row.lectureRoom && h >= 110) {
-          ctx.font = "700 16px system-ui, -apple-system, sans-serif";
-          wrapCanvasText(ctx, row.lectureRoom, x + w / 2, Math.min(y + h - 18, professorY + 22), w - 34, 20, 1);
+  const {meetings} = arrangeMeetings(items);
+  for (const group of meetings) {
+    const start=Math.max(startMinute,group.start);
+    const x=tableX+timeW+dayW*(dayLabels.indexOf(group.day)+group.lane/group.lanes)+5;
+    const w=dayW/group.lanes-10;
+    const rowH=(Math.min(group.end,endMinute)-start)*minuteScale;
+    const y=tableY+headerH+(start-startMinute)*minuteScale;
+    const {row,color}=group.entries[0];
+    {
+      ctx.save();
+      drawRoundedRect(ctx,x,y+2,w,Math.max(1,rowH-4),5);
+      ctx.fillStyle=courseTints[color][dark?2:0];ctx.fill();
+      if (group.point) {
+        ctx.strokeStyle=color;ctx.lineWidth=2;
+        if (group.point) ctx.setLineDash([5,3]);
+        ctx.stroke();
+      }
+      ctx.clip();
+      ctx.fillStyle=courseTints[color][dark?3:1];ctx.textAlign="center";ctx.textBaseline="middle";
+      const title=(group.point?"교시 ":"")+row.courseName;
+      const who=calendarMeta(row,group).join(" · ");
+      const usable = Math.max(4,w-18);
+      ctx.font="650 23px system-ui,sans-serif";
+      const fitsName=ctx.measureText(title).width<=usable;
+      const together=[title,who].filter(Boolean).join(" · ");
+      const compact=rowH<58;
+      if (!fitsName) {
+        const lines=[];
+        let line="";
+        for (const ch of title) {
+          if (line && ctx.measureText(line+ch).width>usable) { lines.push(line);line=""; }
+          line+=ch;
+        }
+        if (line) lines.push(line);
+        const limit=Math.max(1,Math.floor((rowH-6)/27));
+        const shown=lines.slice(0,limit);
+        if (shown.length<lines.length) shown[shown.length-1]+="…";
+        shown.forEach((t,i)=>ctx.fillText(t,x+w/2,y+rowH/2+(i-(shown.length-1)/2)*27,usable));
+      } else if (compact) {
+        ctx.fillText(ctx.measureText(together).width<=usable?together:title,x+w/2,y+rowH/2,usable);
+      } else {
+        ctx.fillText(title,x+w/2,y+rowH/2-(rowH>=100?25:13),usable);
+        ctx.font="500 19px system-ui,sans-serif";
+        ctx.fillText(who,x+w/2,y+rowH/2+(rowH>=100?2:13),usable);
+        if (rowH>=100){
+          ctx.font="500 17px system-ui,sans-serif";
+          ctx.fillText(group.label.replace("~","–"),x+w/2,y+rowH/2+26,usable);
         }
       }
-    });
-  });
-
-  for (const { day, time, at, entries } of periodMarkerGroups(items)) {
-    const dayIndex = dayLabels.indexOf(day);
-    const laneW = (dayW - 24) / entries.length;
-    const markerW = laneW - Math.min(3, laneW * 0.1);
-    const y = tableY + headerH + (at - startMinute) * minuteScale;
-    entries.forEach(({ row, color }, index) => {
-      const x = tableX + timeW + dayW * dayIndex + 12 + laneW * index;
-      ctx.save();
-      ctx.fillStyle = "#ffffff";
-      drawRoundedRect(ctx, x, y, markerW, 32, 5);
-      ctx.fill();
-      ctx.fillStyle = rgbaColor(color, 0.18);
-      ctx.fill();
-      ctx.strokeStyle = color;
-      ctx.lineWidth = 2;
-      ctx.setLineDash([5, 3]);
-      ctx.stroke();
-      ctx.fillStyle = "#213044";
-      ctx.font = "700 17px system-ui, -apple-system, sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      if (markerW > 13) ctx.fillText(`임시 ${time} · ${row.courseName}`, x + markerW / 2, y + 16, markerW - 10);
       ctx.restore();
-    });
+    }
   }
 
   const link = document.createElement("a");

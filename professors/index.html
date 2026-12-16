@@ -21,17 +21,22 @@
     <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png" />
     <link rel="icon" href="./favicon.ico" sizes="48x48 32x32 16x16" />
     <link rel="manifest" href="./site.webmanifest" />
-    <script>
-      try { document.documentElement.dataset.theme = localStorage.getItem("snuTheme") || "light"; } catch {}
-    </script>
-    <link rel="stylesheet" href="./styles.css?v=20261201-1" />
+    <script src="../assets/theme.js?v=20261216-rc1"></script>
+    <link rel="stylesheet" href="./styles.css?v=20261216-rc1" />
     <script defer src="../assets/lucide.min.js"></script>
-    <script defer src="../data/professors-data.js?v=20261216120311"></script>
+    <script defer src="../data/professors-data.js?v=20261216175935"></script>
     <script defer src="./time-info.js?v=20261112-1"></script>
-    <script defer src="./search.js?v=20261116-1"></script>
-    <script defer src="./app.js?v=20261201-1"></script>
-    <script defer src="../data/updates.js?v=20261216120311"></script>
-    <script defer src="../assets/updates-popup.js?v=20261214-1"></script>
+    <script defer src="./search.js?v=20261216-rc1"></script>
+    <script defer src="./app.js?v=20261216-rc1"></script>
+    <script defer src="../data/updates.js?v=20261216175935"></script>
+    <script>
+      if (!matchMedia("(max-width:760px)").matches) {
+        window.addEventListener("DOMContentLoaded",()=>{
+          const popup=document.createElement("script");popup.src="../assets/updates-popup.js?v=20261214-1";
+          document.body.append(popup);
+        });
+      }
+    </script>
   </head>
   <body>
     <header class="pageHeader">
@@ -40,7 +45,7 @@
         <div><h1>교수 배정 현황 <span class="termBadge">2027-1</span></h1><p id="lastUpdated">공식 수강편람</p></div>
       </div>
       <nav aria-label="페이지 메뉴">
-        <a href="../?t=2027-1" class="button"><i data-lucide="calendar-days"></i><span>시간표 빌더</span></a>
+        <a href="../?t=2027-1" class="button" aria-label="서울대 시간표로 돌아가기"><i data-lucide="calendar-days"></i><span>서울대 시간표</span></a>
         <button id="themeButton" class="iconButton" type="button" aria-label="다크모드" title="다크모드"><i data-lucide="moon"></i></button>
       </nav>
     </header>
@@ -75,7 +80,7 @@
           <div class="timeSummary"><dt>시간 정보</dt><dd><span id="timedCount">0</span><small id="timeCountDetail">정확 0 / 교시 0</small></dd></div>
         </dl>
         <div class="filterBar">
-          <label class="searchBox"><i data-lucide="search" aria-hidden="true"></i><input id="courseSearch" type="search" aria-label="과목명 또는 과목번호 검색" placeholder="과목명 · 과목번호" autocomplete="off" /></label>
+          <label class="searchBox"><i data-lucide="search" aria-hidden="true"></i><input id="courseSearch" type="search" aria-label="과목명 또는 과목번호 검색" placeholder="강의명, 초성 또는 과목번호" enterkeyhint="search" spellcheck="false" autocorrect="off" autocomplete="off" /></label>
           <label class="searchBox"><i data-lucide="user-round" aria-hidden="true"></i><input id="professorSearch" type="search" aria-label="교수명 검색" placeholder="교수명" autocomplete="off" /></label>
           <button id="resetFilters" class="iconButton" type="button" aria-label="필터 초기화" title="필터 초기화"><i data-lucide="rotate-ccw"></i></button>
         </div>
@@ -91,6 +96,6 @@
         <footer class="pagination"><span id="resultCount"></span><div><button id="previousPage" class="iconButton" type="button" aria-label="이전 페이지" title="이전 페이지"><i data-lucide="chevron-left"></i></button><span id="pageNumber"></span><button id="nextPage" class="iconButton" type="button" aria-label="다음 페이지" title="다음 페이지"><i data-lucide="chevron-right"></i></button></div></footer>
       </section>
     </main>
-    <dialog id="courseDialog"><div class="dialogHeading"><h2 id="dialogTitle"></h2><button id="closeDialog" class="iconButton" type="button" aria-label="닫기" title="닫기"><i data-lucide="x"></i></button></div><div class="dialogBody"><dl id="dialogDetails"></dl><details id="extraDetails"><summary>수강 제한 · 비고</summary><dl id="dialogExtraDetails"></dl></details></div><a class="button" href="../?t=2027-1"><i data-lucide="calendar-days"></i>2027-1 시간표 빌더</a></dialog>
+    <dialog id="courseDialog"><div class="dialogHeading"><h2 id="dialogTitle"></h2><button id="closeDialog" class="iconButton" type="button" aria-label="닫기" title="닫기"><i data-lucide="x"></i></button></div><div class="dialogBody"><dl id="dialogDetails"></dl><details id="extraDetails"><summary>수강 제한 · 비고</summary><dl id="dialogExtraDetails"></dl></details></div><a class="button" href="../?t=2027-1"><i data-lucide="calendar-days"></i>2027-1 서울대 시간표</a></dialog>
   </body>
 </html>

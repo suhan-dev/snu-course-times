@@ -1,15 +1,15 @@
 <!doctype html>
-<html lang="ko">
+<html lang="ko" data-look="D" data-theme="dark">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>SNU 시간표 빌더</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>서울대 시간표</title>
     <meta name="description" content="서울대학교 2027 1학기, 2026 겨울학기와 2학기 과목을 검색하고 시간표를 만들고 공유하세요." />
     <link rel="canonical" href="https://suhan-dev.github.io/snu-course-times/" />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="ko_KR" />
-    <meta property="og:site_name" content="SNU 시간표 빌더" />
-    <meta property="og:title" content="SNU 시간표 빌더" />
+    <meta property="og:site_name" content="서울대 시간표" />
+    <meta property="og:title" content="서울대 시간표" />
     <meta property="og:description" content="서울대학교 2027 1학기, 2026 겨울학기와 2학기 과목을 검색하고 나만의 시간표를 만들어보세요." />
     <meta property="og:url" content="https://suhan-dev.github.io/snu-course-times/" />
     <meta property="og:image" content="https://suhan-dev.github.io/snu-course-times/assets/kakao-preview-20261007-v2.png" />
@@ -17,58 +17,71 @@
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="서울대학교 시간표 빌더 화면 미리보기" />
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2359b8a8'/%3E%3Cpath d='M8 8h16v4H8zm0 6h7v10H8zm9 0h7v10h-7z' fill='%23ffffff'/%3E%3C/svg%3E" />
-    <script>
-      try {
-        if ((localStorage.getItem("snuTheme") || localStorage.getItem("snuTheme:2026-2")) === "dark") {
-          document.documentElement.dataset.theme = "dark";
-        }
-      } catch {}
-    </script>
-    <link rel="stylesheet" href="./styles.css?v=20261123-periods" />
+    <meta property="og:image:alt" content="서울대 시간표 화면 미리보기" />
+    <link rel="icon" href="./assets/icons/mark.svg?v=2" type="image/svg+xml" />
+    <link rel="icon" href="./assets/icons/favicon-32.png?v=2" sizes="32x32" />
+    <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png" />
+    <link rel="manifest" href="./site.webmanifest" />
+    <meta name="apple-mobile-web-app-title" content="서울대 시간표" />
+    <meta name="theme-color" content="#1c1d20" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <script src="./assets/theme.js?v=20261216-rc1"></script>
+    <link rel="stylesheet" href="./styles.css?v=20261216-rc1" />
   </head>
   <body>
+    <div class="mobileTop">
+      <div class="mobileHeading">
+        <h1>
+          <button type="button" id="mobileOptions" aria-label="학기 및 검색 조건" aria-haspopup="dialog" aria-controls="filterSheet">
+            <span id="smallTitle"></span><i data-lucide="chevron-down"></i>
+          </button>
+          <span id="manageTitle">공유·관리</span>
+        </h1>
+        <div id="smallSummary"></div>
+      </div>
+      <div id="mobileSearch"></div>
+    </div>
     <header class="appHeader">
-      <div>
-        <p id="termEyebrow" class="eyebrow">서울대학교 수강편람</p>
+      <div class="identity">
         <div class="titleRow">
-          <h1>시간표 빌더</h1>
-          <span id="lastUpdatedText" class="lastUpdatedBadge" aria-label="마지막 업데이트"></span>
-          <a class="assignmentLink" href="./professors/">2027-1 교수 배정</a>
+          <h1>서울대 시간표</h1>
+          <span id="lastUpdatedText" class="lastUpdatedBadge" aria-label="업데이트"></span>
         </div>
       </div>
       <div class="headerActions">
-        <label class="termPicker">
-          <span>학기</span>
-          <select id="termSelect" aria-label="학기 선택"></select>
-        </label>
+        <a class="assignmentLink" href="./professors/" aria-label="2027년 1학기 분반별 교수 배정"><i data-lucide="graduation-cap"></i><span><span class="termPrefix">2027-1 분반별 </span>교수 배정</span></a>
         <button id="themeToggleButton" class="ghostButton themeToggleButton" type="button" aria-pressed="false">
-          <span class="themeSwitchDot" aria-hidden="true"></span>
+          <i data-lucide="moon" class="moon"></i><i data-lucide="sun" class="sun"></i>
           <span id="themeToggleText">다크모드</span>
         </button>
-        <button id="clearScheduleButton" class="ghostButton" type="button">시간표 비우기</button>
-        <a id="excelDownloadLink" class="primaryButton" href="./snu_course_times_2026_winter.xlsx" download>Excel 다운로드</a>
+        <label class="termPicker">
+          <i data-lucide="calendar-days"></i><span class="srOnly">학기</span>
+          <select id="termSelect" aria-label="학기 선택"></select>
+        </label>
       </div>
     </header>
 
     <main class="appShell">
       <aside class="searchPanel" aria-label="과목 검색">
-        <section class="panelBlock searchControls">
+        <section class="panelBlock searchControls" id="mobileFilters">
+          <div class="mobileFilterHead">
+            <h2 id="filterTitle">학기 및 검색 조건</h2>
+            <button type="button" id="closeFilters" aria-label="조건 닫기"><i data-lucide="x"></i></button>
+          </div>
+          <div class="mobileSemester"></div>
           <div class="panelTitle">
             <h2>과목 찾기</h2>
-            <span id="resultNote">0개</span>
           </div>
 
           <div class="searchFields">
             <label class="field courseNameField">
-              <span>과목명 검색</span>
-              <input id="courseSearchInput" type="search" placeholder="예: 컴퓨팅, 글쓰기, 미적분" autocomplete="off" />
+              <span>과목 검색</span>
+              <i data-lucide="search"></i><input id="courseSearchInput" type="search" placeholder="과목명, 교수명 또는 과목번호" aria-label="과목명, 교수명 또는 과목번호 검색" enterkeyhint="search" autocomplete="off" />
             </label>
 
             <label class="field">
-              <span>교수명 검색</span>
-              <input id="professorSearchInput" type="search" placeholder="예: 김현주, 변해선" autocomplete="off" />
+              <span>교수명</span>
+              <input id="professorSearchInput" type="search" placeholder="교수 이름 입력" autocomplete="off" />
             </label>
 
             <label class="field">
@@ -97,7 +110,7 @@
             </fieldset>
 
             <fieldset class="checkgroup">
-              <legend>전공여부</legend>
+              <legend>전공 여부</legend>
               <label><input type="checkbox" name="major" value="전공" checked />전공</label>
               <label><input type="checkbox" name="major" value="비전공" checked />비전공</label>
             </fieldset>
@@ -113,7 +126,6 @@
               <label><input type="checkbox" name="day" value="수" />수</label>
               <label><input type="checkbox" name="day" value="목" />목</label>
               <label><input type="checkbox" name="day" value="금" />금</label>
-              <label><input type="checkbox" name="day" value="토" />토</label>
             </fieldset>
           </div>
 
@@ -123,9 +135,14 @@
               <select id="startTime"></select>
             </label>
             <label class="field compact">
-              <span>끝</span>
+              <span>종료</span>
               <select id="endTime"></select>
             </label>
+          </div>
+          <div class="mobileFilterFoot">
+            <button type="button" id="resetFilters">초기화</button>
+            <button type="button" id="showResults"></button>
+            <div class="mobileUtilities"></div>
           </div>
         </section>
 
@@ -134,16 +151,19 @@
             <h2>검색 결과</h2>
             <span id="visibleCount">0</span>
           </div>
-          <div id="courseResults" class="courseResults"></div>
-          <button id="moreButton" class="wideButton secondary" type="button">더 보기</button>
+          <div class="listTools">
+            <label><input id="fitsSchedule" type="checkbox">공강에 맞는 강의만</label>
+            <button type="button" id="listFilters"><i data-lucide="sliders-horizontal"></i>필터</button>
+          </div>
+          <div id="courseResults" class="courseResults" role="list" aria-label="검색된 강의" tabindex="0"></div>
         </section>
       </aside>
 
       <section class="calendarPanel" aria-label="시간표">
         <div class="calendarToolbar">
           <div>
-            <p class="eyebrow dark">내 시간표</p>
-            <h2>월-토 주간표</h2>
+            <p class="eyebrow dark" id="gridCaption">내 시간표</p>
+            <h2>주간 시간표</h2>
           </div>
           <div class="calendarActions">
             <div class="statStrip">
@@ -151,21 +171,20 @@
               <div><span>학점</span><strong id="creditCount">0</strong></div>
               <div><span>충돌</span><strong id="conflictCount">0</strong></div>
             </div>
-            <button id="saveImageButton" class="ghostButton compactButton" type="button">이미지 저장</button>
           </div>
         </div>
 
-        <div class="timetable" id="timetable">
-          <div class="cornerCell">시간</div>
+        <div class="timetable" id="timetable" aria-label="월요일부터 금요일까지 주간 시간표">
+          <div class="cornerCell" aria-label="시간"><i data-lucide="clock-3"></i></div>
           <div class="dayHeader">월</div>
           <div class="dayHeader">화</div>
           <div class="dayHeader">수</div>
           <div class="dayHeader">목</div>
           <div class="dayHeader">금</div>
-          <div class="dayHeader">토</div>
           <div id="timeAxis" class="timeAxis"></div>
           <div id="dayColumns" class="dayColumns"></div>
         </div>
+        <div id="meetingInfo" class="meetingInfo" role="region" aria-label="수업 정보" hidden></div>
       </section>
 
       <aside class="schedulePanel" aria-label="선택 과목">
@@ -179,11 +198,12 @@
               <span id="documentStatus" class="saveState">저장 안 됨</span>
             </div>
             <div class="fileToolbar" aria-label="시간표 파일 작업">
-              <button id="newScheduleButton" class="ghostButton toolButton" type="button">새로만들기</button>
-              <button id="saveAsScheduleButton" class="ghostButton toolButton" type="button">다른 이름으로 저장</button>
-              <button id="saveScheduleButton" class="ghostButton toolButton" type="button">저장</button>
-              <button id="loadScheduleButton" class="ghostButton toolButton" type="button">열기</button>
-              <button id="shareScheduleButton" class="ghostButton toolButton" type="button">공유</button>
+              <button id="newScheduleButton" class="ghostButton toolButton" type="button"><i data-lucide="file-plus-2"></i>새로 만들기</button>
+              <button id="saveAsScheduleButton" class="ghostButton toolButton" type="button"><i data-lucide="copy"></i>다른 이름으로 저장</button>
+              <button id="saveScheduleButton" class="ghostButton toolButton" type="button"><i data-lucide="save"></i>저장</button>
+              <button id="loadScheduleButton" class="ghostButton toolButton" type="button"><i data-lucide="import"></i>불러오기</button>
+              <button id="shareScheduleButton" class="ghostButton toolButton" type="button"><i data-lucide="share"></i>공유</button>
+              <button id="saveImageButton" class="ghostButton toolButton" type="button" aria-label="이미지 저장"><i data-lucide="image-down"></i><span>이미지 저장</span></button>
             </div>
           </div>
           <div class="panelTitle compactTitle">
@@ -195,23 +215,59 @@
         </section>
 
         <section class="panelBlock detailPanel">
-          <div class="panelTitle">
-            <h2>과목 상세</h2>
+          <div class="panelTitle detailHeading">
+            <h2>과목 상세</h2><span id="detailCode"></span>
           </div>
           <h3 id="detailTitle">과목을 선택하세요</h3>
           <dl id="detailList" class="detailList"></dl>
         </section>
       </aside>
+      <section id="managePanel" aria-label="공유 및 관리" class="mobileOnly">
+        <div id="shareActions"></div>
+        <div id="manageDocument"></div>
+        <section id="installSection" hidden>
+          <div class="installHeading">
+            <img src="./assets/icons/icon-192.png" alt="" width="38" height="38"/>
+            <div><h2>홈 화면에 추가</h2><p>서울대 시간표를 앱처럼 바로 열 수 있어요.</p></div>
+          </div>
+          <button type="button" id="installNow" hidden>앱 설치</button>
+          <dl class="installHelp">
+            <dt>iPhone</dt><dd>Safari에서 공유 → 홈 화면에 추가 → 웹 앱으로 열기</dd>
+            <dt>Android</dt><dd>Chrome에서 ⋮ → 설치 및 바로가기 만들기 → 설치</dd>
+          </dl>
+        </section>
+        <section id="savedLibrary" aria-label="저장한 시간표">
+          <div class="libraryHeader"><h2>저장한 시간표</h2><button type="button" id="editLibrary" aria-pressed="false">편집</button></div>
+          <div id="mobileLibrary"></div>
+        </section>
+      </section>
     </main>
-
+    <nav id="smallTabs" class="mobileOnly" aria-label="주요 화면">
+      <button type="button" data-panel="week" aria-current="page"><i data-lucide="calendar-days"></i><span>시간표</span></button>
+      <button type="button" data-panel="list"><i data-lucide="list"></i><span>강의 목록</span></button>
+      <button type="button" data-panel="manage"><i data-lucide="folder-open"></i><span>공유·관리</span></button>
+    </nav>
+    <dialog id="filterSheet" aria-labelledby="filterTitle"></dialog>
+    <dialog id="mobileDetail" aria-labelledby="detailTitle">
+      <button type="button" id="closeDetail" aria-label="과목 상세 닫기"><i data-lucide="x"></i></button>
+      <div id="mobileDetailBody"></div>
+      <button type="button" id="mobileAdd"></button>
+    </dialog>
     <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
     <div id="loadScheduleModal" class="modalBackdrop" hidden>
       <section class="modalPanel" role="dialog" aria-modal="true" aria-labelledby="loadScheduleTitle">
         <div class="modalHeader">
-          <h2 id="loadScheduleTitle">저장된 시간표</h2>
+          <h2 id="loadScheduleTitle">시간표 불러오기</h2>
           <button id="closeLoadModalButton" class="ghostButton smallButton" type="button">닫기</button>
         </div>
+        <form id="shareImport" novalidate>
+          <label for="pastedSchedule">공유 링크</label>
+          <div><input type="url" id="pastedSchedule" placeholder="시간표 링크 붙여넣기" autocomplete="off" spellcheck="false" autocapitalize="none" aria-describedby="linkError" />
+          <button type="submit" class="primaryButton">불러오기</button></div>
+          <p id="linkError" role="alert" hidden></p>
+        </form>
+        <h3 class="savedTitle">저장한 시간표</h3>
         <div id="savedScheduleList" class="savedScheduleList"></div>
       </section>
     </div>
@@ -227,14 +283,18 @@
           <input id="scheduleNameInput" type="text" maxlength="40" autocomplete="off" />
         </label>
         <div class="modalActions">
-          <button id="confirmSaveNameButton" class="primaryButton toolButton" type="button">저장</button>
+          <button id="confirmSaveNameButton" class="primaryButton toolButton" type="button"><i data-lucide="save"></i>저장</button>
         </div>
       </section>
     </div>
 
     <script src="./data/courses-data.js?v=20261216175935"></script>
-    <script src="./app.js?v=20261213-terms"></script>
+    <script src="./assets/lucide.min.js"></script>
+    <script src="./data/estimated-2027-1.js?v=20261216175935"></script>
+    <script src="./meetings.js?v=20261216-rc1"></script>
+    <script src="./professors/search.js?v=20261216-rc1"></script>
+    <script src="./mobile.js?v=20261216-rc1"></script>
+    <script src="./app.js?v=20261216-rc1"></script>
     <script src="./data/updates.js?v=20261216175935"></script>
-    <script src="./assets/updates-popup.js?v=20261214-1"></script>
   </body>
 </html>
