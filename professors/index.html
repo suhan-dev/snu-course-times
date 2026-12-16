@@ -2,35 +2,46 @@
 <html lang="ko">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>서울대 교수배정</title>
+    <meta name="description" content="과목과 학과별로 담당교수와 배정 현황을 확인하세요." />
+    <meta property="og:title" content="서울대 교수배정" />
+    <meta property="og:description" content="과목과 학과별로 담당교수와 배정 현황을 확인하세요." />
+    <meta property="og:image" content="https://suhan-dev.github.io/snu-course-times/assets/professors-share-v3.png" />
+    <meta property="og:image:secure_url" content="https://suhan-dev.github.io/snu-course-times/assets/professors-share-v3.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="600" />
+    <meta property="og:image:alt" content="서울대 교수배정" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="서울대 교수배정" />
+    <meta name="twitter:description" content="과목과 학과별로 담당교수와 배정 현황을 확인하세요." />
+    <meta name="twitter:image" content="https://suhan-dev.github.io/snu-course-times/assets/professors-share-v3.png" />
+    <link rel="icon" href="../favicon.ico?v=3" sizes="16x16 32x32" />
+    <link rel="icon" href="../assets/icons/favicon-16.png?v=3" sizes="16x16" type="image/png" />
+    <link rel="icon" href="../assets/icons/favicon-32.png?v=3" sizes="32x32" type="image/png" />
+    <link rel="icon" href="../assets/icons/icon-192.png?v=3" sizes="192x192" type="image/png" />
+    <link rel="icon" href="../assets/icons/mark.svg?v=3" sizes="any" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png?v=3" sizes="180x180" />
+    <link rel="manifest" href="./site.webmanifest?v=20261216-2" />
     <meta name="apple-mobile-web-app-title" content="서울대 교수배정" />
     <meta name="application-name" content="서울대 교수배정" />
-    <meta name="description" content="서울대학교 2027년 1학기 공개 강좌의 학과별 담당교수 배정 현황." />
     <link rel="canonical" href="https://suhan-dev.github.io/snu-course-times/professors/" />
-    <meta property="og:title" content="서울대학교 2027-1 교수 배정 현황" />
-    <meta property="og:description" content="학과별 공개 강좌와 담당교수 배정 현황" />
     <meta property="og:url" content="https://suhan-dev.github.io/snu-course-times/professors/" />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="ko_KR" />
-    <meta property="og:image" content="https://suhan-dev.github.io/snu-course-times/assets/professors-preview-2027-1.png" />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="서울대학교 2027-1 교수 배정 현황" />
-    <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
-    <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png" />
-    <link rel="icon" href="./favicon.ico" sizes="48x48 32x32 16x16" />
-    <link rel="manifest" href="./site.webmanifest" />
-    <script src="../assets/theme.js?v=20261216-rc1"></script>
-    <link rel="stylesheet" href="./styles.css?v=20261216-rc1" />
+    <meta name="theme-color" content="#1c1d20" />
+    <link rel="stylesheet" href="../assets/palette.css?v=20261216-rc2" />
+    <script src="../assets/theme.js?v=20261216-rc2"></script>
+    <link rel="stylesheet" href="./styles.css?v=20261216-rc2" />
     <script defer src="../assets/lucide.min.js"></script>
     <script defer src="../data/professors-data.js?v=20261216175935"></script>
     <script defer src="./time-info.js?v=20261112-1"></script>
-    <script defer src="./search.js?v=20261216-rc1"></script>
-    <script defer src="./app.js?v=20261216-rc1"></script>
+    <script defer src="./search.js?v=20261216-rc2"></script>
+    <script defer src="./app.js?v=20261216-rc2"></script>
     <script defer src="../data/updates.js?v=20261216175935"></script>
     <script>
-      if (!matchMedia("(max-width:760px)").matches) {
+      if (!matchMedia("(max-width:760px), (max-height:500px) and (max-width:1000px)").matches) {
         window.addEventListener("DOMContentLoaded",()=>{
           const popup=document.createElement("script");popup.src="../assets/updates-popup.js?v=20261214-1";
           document.body.append(popup);
@@ -41,11 +52,11 @@
   <body>
     <header class="pageHeader">
       <div class="identity">
-        <span class="brandMark" aria-hidden="true"><i data-lucide="school"></i></span>
         <div><h1>교수 배정 현황 <span class="termBadge">2027-1</span></h1><p id="lastUpdated">공식 수강편람</p></div>
       </div>
       <nav aria-label="페이지 메뉴">
-        <a href="../?t=2027-1" class="button" aria-label="서울대 시간표로 돌아가기"><i data-lucide="calendar-days"></i><span>서울대 시간표</span></a>
+        <a href="../?v=20261216-2" class="button" aria-label="서울대 시간표로 돌아가기"><i data-lucide="calendar-days"></i><span>서울대 시간표</span></a>
+        <a id="sourceLink" class="button" href="https://sugang.snu.ac.kr/sugang/cc/cc100InterfaceSrch.action" target="_blank" rel="noopener" aria-label="공식 수강편람"><i data-lucide="external-link"></i><span>공식 수강편람</span></a>
         <button id="themeButton" class="iconButton" type="button" aria-label="다크모드" title="다크모드"><i data-lucide="moon"></i></button>
       </nav>
     </header>
@@ -58,7 +69,6 @@
         <div id="departmentList" class="departmentList"></div>
       </aside>
       <section class="coursePanel" aria-label="교수 배정 목록">
-        <div class="sectionHeading"><div><h2 id="selectedDepartment">전체 학과</h2><p id="coverageNote">공개된 강좌 기준 · 분반별 집계</p></div><a id="sourceLink" href="https://sugang.snu.ac.kr/sugang/cc/cc100InterfaceSrch.action" target="_blank" rel="noopener">공식 수강편람 <i data-lucide="external-link"></i></a></div>
         <div class="scopeFilters">
           <label><span>단과대</span><select id="collegeSelect" aria-label="단과대 선택"></select></label>
           <label class="searchBox mobileDepartmentSearch"><i data-lucide="search" aria-hidden="true"></i><input id="mobileDepartmentSearch" type="search" placeholder="학과 검색" aria-label="학과 검색" autocomplete="off" /></label>
@@ -88,7 +98,7 @@
           <div class="statusTabs" role="group" aria-label="교수 배정 상태"><button type="button" data-status="all" class="active" aria-pressed="true">전체 <span id="allTabCount"></span></button><button type="button" data-status="assigned" aria-pressed="false">배정 <span id="assignedTabCount"></span></button><button type="button" data-status="pending" aria-pressed="false">미정 <span id="pendingTabCount"></span></button></div>
           <div class="listActions"><label><span class="srOnly">정렬</span><select id="sortSelect" aria-label="목록 정렬"><option value="grade">학년순</option><option value="course">과목명순</option><option value="professor">교수명순</option><option value="department">학과순</option></select></label><button id="exportButton" class="iconButton" type="button" aria-label="현재 목록 CSV 다운로드" title="현재 목록 CSV 다운로드"><i data-lucide="download"></i></button></div>
         </div>
-        <div class="tableScroll" id="tableScroll">
+        <div class="tableScroll" id="tableScroll" role="region" aria-label="강의 목록" tabindex="0">
           <table><thead><tr><th scope="col">과목</th><th scope="col">학과</th><th scope="col">수업 구분</th><th scope="col">담당교수</th><th scope="col">학점</th><th scope="col">시간 정보</th></tr></thead><tbody id="courseTable"></tbody></table>
           <div id="emptyState" class="emptyState" hidden><i data-lucide="search-x"></i><h3 id="emptyTitle"></h3><p id="emptyDescription"></p></div>
           <div id="dataError" class="emptyState" hidden><h3>데이터를 불러오지 못했습니다.</h3><p>새로고침 후 다시 확인해 주세요.</p></div>
@@ -96,6 +106,6 @@
         <footer class="pagination"><span id="resultCount"></span><div><button id="previousPage" class="iconButton" type="button" aria-label="이전 페이지" title="이전 페이지"><i data-lucide="chevron-left"></i></button><span id="pageNumber"></span><button id="nextPage" class="iconButton" type="button" aria-label="다음 페이지" title="다음 페이지"><i data-lucide="chevron-right"></i></button></div></footer>
       </section>
     </main>
-    <dialog id="courseDialog"><div class="dialogHeading"><h2 id="dialogTitle"></h2><button id="closeDialog" class="iconButton" type="button" aria-label="닫기" title="닫기"><i data-lucide="x"></i></button></div><div class="dialogBody"><dl id="dialogDetails"></dl><details id="extraDetails"><summary>수강 제한 · 비고</summary><dl id="dialogExtraDetails"></dl></details></div><a class="button" href="../?t=2027-1"><i data-lucide="calendar-days"></i>2027-1 서울대 시간표</a></dialog>
+    <dialog id="courseDialog"><div class="dialogHeading"><h2 id="dialogTitle"></h2><button id="closeDialog" class="iconButton" type="button" aria-label="닫기" title="닫기"><i data-lucide="x"></i></button></div><div class="dialogBody"><dl id="dialogDetails"></dl><details id="extraDetails"><summary>수강 제한 · 비고</summary><dl id="dialogExtraDetails"></dl></details></div><a class="button" href="../"><i data-lucide="calendar-days"></i>2027-1 서울대 시간표</a></dialog>
   </body>
 </html>

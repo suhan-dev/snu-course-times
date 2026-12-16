@@ -3,17 +3,12 @@ const termOrder = (window.SNU_COURSE_TERM_ORDER || Object.keys(termData)).filter
 const termParamName = "t";
 const shareParamName = "s";
 const defaultTermId = window.SNU_DEFAULT_TERM_ID || termOrder[0];
-const activeTermId = resolveInitialTermId();
-const rawData = termData[activeTermId] || termData[defaultTermId];
-const rows = rawData.rows;
+let activeTermId, rawData, rows;
 const dayLabels = ["월", "화", "수", "목", "금"];
 const startMinute = 8 * 60;
 const endMinute = 22 * 60;
 const fallbackPixelsPerMinute = 0.49;
-const scheduleStorageKey = `snuScheduleState:${activeTermId}`;
-const legacyScheduleStorageKey = activeTermId === "2026-2" ? "snuScheduleKeys" : `snuScheduleKeys:${activeTermId}`;
-const savedSchedulesStorageKey = `snuSavedTimetables:${activeTermId}`;
-const themeStorageKey = "snuTheme";
+let scheduleStorageKey, legacyScheduleStorageKey, savedSchedulesStorageKey;
 // Course color, label, and surface in both appearances. No outline is needed to identify a course.
 const courseTints = {
     "#3478f6": ["#deebfd","#163c7b","#314660","#eef6ff"],
@@ -63,8 +58,8 @@ const els = {
   selectedCourses: document.querySelector("#selectedCourses"),
   detailTitle: document.querySelector("#detailTitle"),
   detailList: document.querySelector("#detailList"),
-  lastUpdated: document.querySelector("#lastUpdatedText"),
   termSelect: document.querySelector("#termSelect"),
+  mobileTermSelect: document.querySelector("#mobileTermSelect"),
   documentName: document.querySelector("#documentName"),
   documentStatus: document.querySelector("#documentStatus"),
   toast: document.querySelector("#toast"),
@@ -78,22 +73,35 @@ const els = {
   cancelSaveName: document.querySelector("#cancelSaveNameButton"),
 };
 
-const rowByKey = new Map(rows.map((row) => [row.key, row]));
-const rowOrder = new Map(rows.map((row, index) => [row.key, index]));
+const rowByKey = new Map();
+const rowOrder = new Map();
 const periodsByKey = new Map();
-rows.forEach((row) => {
-  const periods = parsePublishedPeriods(row);
-  if (periods.length) periodsByKey.set(row.key, periods);
-});
 const rowKeyByStableId = new Map();
 const rowKeyByShareHash = new Map();
-rows.forEach((row) => {
-  [stableCourseId(row), legacyStableCourseId(row)].forEach((id) => {
-    if (id && !rowKeyByStableId.has(id)) rowKeyByStableId.set(id, row.key);
+
+// Change the active term as a unit, once the requested data is available.
+function indexTerm(id) {
+  activeTermId = id;
+  window.SNU_ACTIVE_TERM_ID = id;
+  rawData = termData[id];
+  rows = rawData.rows;
+  scheduleStorageKey = `snuScheduleState:${id}`;
+  legacyScheduleStorageKey = id === "2026-2" ? "snuScheduleKeys" : `snuScheduleKeys:${id}`;
+  savedSchedulesStorageKey = `snuSavedTimetables:${id}`;
+  for (const map of [rowByKey,rowOrder,periodsByKey,rowKeyByStableId,rowKeyByShareHash]) map.clear();
+  rows.forEach((row,index)=>{
+    rowByKey.set(row.key,row);
+    rowOrder.set(row.key,index);
+    const periods = parsePublishedPeriods(row);
+    if (periods.length) periodsByKey.set(row.key,periods);
+    for (const stable of [stableCourseId(row),legacyStableCourseId(row)]) {
+      if (stable && !rowKeyByStableId.has(stable)) rowKeyByStableId.set(stable,row.key);
+    }
+    const hash=courseShareHash(row);
+    if(!rowKeyByShareHash.has(hash)) rowKeyByShareHash.set(hash,row.key);
   });
-  const hash = courseShareHash(row);
-  if (!rowKeyByShareHash.has(hash)) rowKeyByShareHash.set(hash, row.key);
-});
+}
+indexTerm(resolveInitialTermId());
 const incomingURL = new URL(location.href);
 const sharedList = readShareHashesFromLocation();
 const requestedTerm = incomingURL.searchParams.get("t");
@@ -116,16 +124,23 @@ function startEditing() {
   }
 }
 
-savedSchedules = loadSavedSchedules();
-activeSavedId = initialShareHashes.length ? "" : loadActiveSavedId();
-selectedKeys = initialShareHashes.length ? keysFromShareHashes(initialShareHashes) : loadSelectedKeys();
-selectedKey=selectedKeys[0] || "";
-const timeOptions = [
-  ["", "전체"],
-  ...Array.from(new Set(rows.map(firstTimeForFilter).filter(Boolean)))
-    .sort()
-    .map((value) => [value, value]),
-];
+function restoreDraft(hashes=[]) {
+  savedSchedules=loadSavedSchedules();
+  activeSavedId=hashes.length ? "" : loadActiveSavedId();
+  selectedKeys=hashes.length ? keysFromShareHashes(hashes) : loadSelectedKeys();
+  selectedKey=selectedKeys[0] || "";
+}
+restoreDraft(initialShareHashes);
+
+function refreshTermOptions() {
+  els.departmentList.replaceChildren(...rawData.meta.departments.map(dept=>new Option(dept,dept)));
+  const times=[...new Set(rows.map(firstTimeForFilter).filter(Boolean))].sort();
+  for (const field of [els.startTime,els.endTime]) {
+    field.replaceChildren(new Option("전체",""),...times.map(time=>new Option(time,time)));
+  }
+  for (const field of [els.termSelect,els.mobileTermSelect]) field.value=activeTermId;
+  document.title=`서울대 시간표 · ${rawData.meta.label || rawData.meta.term || activeTermId}`;
+}
 
 function setup() {
   try { sessionStorage.setItem("snuActiveTerm",activeTermId); } catch {}
@@ -135,19 +150,8 @@ function setup() {
   renderThemeButtons();
   window.addEventListener("snu-theme",renderThemeButtons);
   requestDurableStorage();
-  renderLastUpdated();
+  refreshTermOptions();
   persistScheduleState();
-
-  rawData.meta.departments.forEach((dept) => {
-    const option = document.createElement("option");
-    option.value = dept;
-    els.departmentList.append(option);
-  });
-
-  timeOptions.forEach(([value, label]) => {
-    els.startTime.add(new Option(label, value));
-    els.endTime.add(new Option(label, value));
-  });
 
   buildTimeAxis();
 
@@ -183,7 +187,11 @@ function setup() {
   els.themeToggle.addEventListener("click", () => {
     window.SNUTheme.toggle();
   });
-  els.termSelect?.addEventListener("change", changeTerm);
+  els.termSelect.addEventListener("change", changeTerm);
+  els.mobileTermSelect.addEventListener("change", changeTerm);
+  window.addEventListener("pageshow",()=>{
+    for(const field of [els.termSelect,els.mobileTermSelect]) field.value=activeTermId;
+  });
   // Mutations are saved at the point of editing. An old background tab must not
   // overwrite a newer draft when its visibility changes.
   window.addEventListener("storage",event=>{
@@ -249,36 +257,81 @@ function renderTermChrome() {
       groups.get(year).append(new Option(meta.label || meta.term || termId, termId, false, termId === activeTermId));
     });
   }
-  const label = rawData.meta?.label || rawData.meta?.term || activeTermId;
-  document.title = `서울대 시간표 · ${label}`;
+  els.mobileTermSelect.replaceChildren(...Array.from(els.termSelect.children,group=>group.cloneNode(true)));
 }
 
-function changeTerm(event) {
-  const nextTermId = event.target.value;
-  if (!termData[nextTermId] || nextTermId === activeTermId) return;
-  persistScheduleState();
-  try {
-    sessionStorage.setItem("snuActiveTerm", nextTermId);
-  } catch {}
-  const url=new URL(location.href);
-  url.search="";
-  url.searchParams.set("t",nextTermId);
-  location.replace(url);
+const loadingTerms = new Map();
+let termRequest = 0;
+
+function loadTerm(id) {
+  if (Array.isArray(termData[id]?.rows)) return Promise.resolve();
+  if (loadingTerms.has(id)) return loadingTerms.get(id);
+  const request=new Promise((resolve,reject)=>{
+    const script=document.createElement("script");
+    script.src="./data/terms/"+window.SNU_COURSE_TERM_FILES[id];
+    const finish=(ok)=>{
+      clearTimeout(timer);
+      script.remove();
+      if(ok)resolve();
+      else reject(new Error("학기 자료를 불러오지 못했습니다."));
+    };
+    const timer=setTimeout(()=>finish(false),30000);
+    script.onload=()=>finish(termData[id]?.meta?.termId===id && Array.isArray(termData[id]?.rows));
+    script.onerror=()=>finish(false);
+    document.head.append(script);
+  }).finally(()=>loadingTerms.delete(id));
+  loadingTerms.set(id,request);
+  return request;
 }
 
-function renderLastUpdated() {
-  if (!els.lastUpdated) return;
-  const fetchedAt = rawData.meta?.fetchedAt || "";
-  if (rawData.meta?.archived) {
-    els.lastUpdated.textContent = fetchedAt ? `지난 학기 기록 · ${formatUpdatedAt(fetchedAt)} 수집` : "지난 학기 기록";
+async function changeTerm(event) {
+  const next=event.target.value;
+  if(!termOrder.includes(next))return;
+  const request=++termRequest;
+  const fields=[els.termSelect,els.mobileTermSelect];
+  const table=byId("timetable");
+  for (const field of fields)field.value=next;
+  if(next===activeTermId) {
+    table.removeAttribute("aria-busy");
     return;
   }
-  els.lastUpdated.textContent = fetchedAt ? `${formatUpdatedAt(fetchedAt)} 업데이트` : "업데이트 시간 확인 중";
-}
-
-function formatUpdatedAt(value) {
-  const date=String(value).match(/^(\d{4})[-.](\d{2})[-.](\d{2})/);
-  return date ? date.slice(1).join(".") : "";
+  table.setAttribute("aria-busy","true");
+  try {
+    await loadTerm(next);
+  } catch {
+    if(request===termRequest) {
+      for(const field of fields)field.value=activeTermId;
+      table.removeAttribute("aria-busy");
+      showToast("학기 자료를 불러오지 못했습니다. 다시 선택해 주세요.");
+    }
+    return;
+  }
+  if(request!==termRequest)return;
+  persistScheduleState();
+  viewingShare=false;
+  indexTerm(next);
+  restoreDraft();
+  const url=new URL(location.href);
+  for (const key of ["s","c"]) url.searchParams.delete(key);
+  url.searchParams.set(termParamName,next);
+  // No document navigation: cached HTML for an older ?t= URL cannot replace the running UI.
+  try { history.replaceState(history.state,"",url); } catch {}
+  try { sessionStorage.setItem("snuActiveTerm",next); } catch {}
+  for (const field of [els.courseSearch,els.department,els.professorSearch])field.value="";
+  for (const input of document.querySelectorAll(".filterGrid input, #fitsSchedule"))input.checked=input.defaultChecked;
+  refreshTermOptions();
+  resetCourseFlash();
+  for (const dialog of document.querySelectorAll("dialog[open]")) dialog.close();
+  closeLoadScheduleModal();
+  closeSaveNameModal();
+  clearTimeout(toastTimer);
+  els.toast.hidden=true;
+  els.courseResults.scrollTop=els.selectedCourses.scrollTop=table.scrollTop=0;
+  byId("meetingInfo").hidden=true;
+  applyFilters();
+  renderSchedule();
+  syncSmallHeader();
+  table.removeAttribute("aria-busy");
 }
 
 async function requestDurableStorage() {
@@ -735,7 +788,6 @@ function selectCourse(row) {
   if(!row){renderDetail();return;}
   selectedKey=row.key;
   for(const article of document.querySelectorAll(".courseCard,.selectedCard")) {
-    article.classList.toggle("selected",article.dataset.course===row.key);
     article.querySelector(".rowInfo")?.setAttribute("aria-current",String(article.dataset.course===row.key));
   }
   renderDetail(row);
@@ -749,7 +801,7 @@ function rowInfo(row,selectedList) {
   heading.append(labelNode("strong","rowCourse",row.courseName));
   if (row.isEnglishLecture) heading.append(englishIndicator());
   const prof=publicLabel(row.professor);
-  const schedule=listTime(row);
+  const schedule=listTime(row) || "시간 미정";
   const code=[row.courseCode,row.section].join("-");
   const room=roomNames(row.lectureRoom);
   const meta=[prof,row.department].filter(Boolean).join(" · ");
@@ -768,6 +820,7 @@ function rowInfo(row,selectedList) {
   }
   button.addEventListener("click",()=>{
     selectCourse(row);
+    flashCourse(row.key);
     if (smallScreen.matches) showDetailSheet(row);
   });
   return button;
@@ -822,7 +875,7 @@ function paintResults(force) {
     card.setAttribute("role","listitem");
     card.setAttribute("aria-posinset",String(++index));
     card.setAttribute("aria-setsize",String(limit));
-    card.className="courseCard"+(row.key===selectedKey?" selected":"");
+    card.className="courseCard"+(row.key===flashedKey?" flashed":"");
     card.dataset.course=row.key;
     card.addEventListener("mouseenter",()=>{ if(matchMedia("(hover:hover)").matches) previewCourse(row); });
     card.addEventListener("mouseleave",clearCoursePreview);
@@ -833,7 +886,11 @@ function paintResults(force) {
     const action=labelNode("button", "addButton"+(added?" isRemove":""),added?"삭제":"추가");
     action.type="button";
     action.setAttribute("aria-label",row.courseName+" "+row.section+"분반 "+action.textContent);
-    action.addEventListener("click",()=>added ? removeCourse(row.key) : addCourse(row.key));
+    action.addEventListener("click",()=>{
+      flashCourse(row.key);
+      if(added)removeCourse(row.key);
+      else addCourse(row.key);
+    });
     card.append(info,action);
     frag.append(card);
   }
@@ -1249,6 +1306,7 @@ function buildTimeAxis() {
 }
 
 function showScheduleCourse(row) {
+  flashCourse(row.key);
   selectCourse(row);
 }
 
@@ -1263,10 +1321,9 @@ function renderSelectedList(items, conflicts) {
   syncSmallHeader();
   renderMobileLibrary();
   const list=document.createDocumentFragment();
-  if (!items.length)list.append(labelNode("p","noSelection","강의 목록에서 수업을 추가하세요."));
   items.forEach((row,index)=>{
     const card=document.createElement("article");
-    card.className="selectedCard"+(row.key===selectedKey?" selected":"");
+    card.className="selectedCard"+(row.key===flashedKey?" flashed":"");
     card.dataset.course=row.key;
     const color=colorPalette[index%colorPalette.length];
     card.style.setProperty("--course-dot",color);
@@ -1326,6 +1383,7 @@ function renderDetail(row) {
   if (meetings.length) add("수업",meetings.join("\n"));
   else {
     if(row.timeSlots)add("교시",row.timeSlots);
+    else add("수업","시간 미정");
     add("강의실",roomNames(row.lectureRoom).join(", "));
   }
   const classification=[...new Set([row.category,row.grade,row.majorStatus].filter(x=>x&&x!=="미지정"))].join(" · ");
@@ -1380,7 +1438,8 @@ function downloadTimetableImage() {
   const items = selectedRows();
   const scale = 2;
   const width = 2400;
-  const height = 1600;
+  const {meetings,conflicts,unplaced}=arrangeMeetings(items);
+  const height = 1600 + Math.ceil(unplaced.length/3)*42;
   const canvas = document.createElement("canvas");
   canvas.width = width * scale;
   canvas.height = height * scale;
@@ -1396,16 +1455,15 @@ function downloadTimetableImage() {
   ctx.fillText(`${rawData.meta?.label || rawData.meta?.term || activeTermId} 수강 계획`, 72, 92);
   ctx.fillStyle = dark?"#bfc1c8":"#656568";
   ctx.font = "700 24px system-ui, -apple-system, sans-serif";
-  const overlapCount=arrangeMeetings(items).conflicts.size;
+  const overlapCount=conflicts.size;
   const summary=[`과목 ${items.length}개`,`${els.creditCount.textContent}학점`];
   if(overlapCount)summary.push(`${overlapCount}과목 시간 겹침`);
-  if(!smallScreen.matches)summary.push(formatUpdatedAt(rawData.meta?.fetchedAt||"")+" 업데이트");
   ctx.fillText(summary.join(" · "),72,128);
 
   const tableX = 72;
   const tableY = 176;
   const tableW = width - 144;
-  const tableH = height - 236;
+  const tableH = 1600 - 236;
   const timeW = 104;
   const headerH = 64;
   const dayW = (tableW - timeW) / dayLabels.length;
@@ -1459,7 +1517,7 @@ function downloadTimetableImage() {
     ctx.stroke();
   }
 
-  const {meetings} = arrangeMeetings(items);
+
   for (const group of meetings) {
     const start=Math.max(startMinute,group.start);
     const x=tableX+timeW+dayW*(dayLabels.indexOf(group.day)+group.lane/group.lanes)+5;
@@ -1511,6 +1569,15 @@ function downloadTimetableImage() {
       ctx.restore();
     }
   }
+
+  ctx.textAlign="left";
+  ctx.textBaseline="middle";
+  ctx.fillStyle=dark?"#f1f2f4":"#1c1c1e";
+  ctx.font="550 23px system-ui,sans-serif";
+  unplaced.forEach((row,index)=>{
+    const text=[placementLabel(row),row.courseName,publicLabel(row.professor)].filter(Boolean).join(" · ");
+    ctx.fillText(text,tableX+index%3*(tableW/3),tableY+tableH+42+Math.floor(index/3)*42,tableW/3-25);
+  });
 
   const link = document.createElement("a");
   const stamp = new Date().toISOString().slice(0, 10);

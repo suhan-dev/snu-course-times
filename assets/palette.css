@@ -1,0 +1,48 @@
+:root {
+  color-scheme: light;
+  --ink: #1d1d1f;
+  --muted: #66676d;
+  --line: #dedee1;
+  --fine: #e9e9ec;
+  --panel: #fff;
+  --surface: #fff;
+  --sidebar: #f7f7f8;
+  --soft: #f1f1f3;
+  --field: #fff;
+  --border: #ceced2;
+  --accent: #252528;
+  --accent-ink: white;
+  --blue: #0065c7;
+  --signal: #be392f;
+  --radius: 4px;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #f1f2f4;
+  --muted: #b5b6bb;
+  --line: #38393e;
+  --fine: #303135;
+  --panel: #1c1d20;
+  --surface: #202124;
+  --sidebar: #242528;
+  --soft: #303238;
+  --field: #28292d;
+  --border: #44464c;
+  --accent: #ededee;
+  --accent-ink: #161617;
+  --blue: #91c3ff;
+  --signal: #ff998e;
+}
+html {
+  background-color:var(--panel);
+  -webkit-text-size-adjust:100%;
+  overscroll-behavior:none;
+}
+body {font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;-webkit-font-smoothing:antialiased}
+html[data-pointer-input] :is(button,a,select,summary,[tabindex]):focus {
+  outline:none;
+  box-shadow:none;
+}
+html[data-pointer-input] #mobileOptions:has(select:focus),
+html[data-pointer-input] .modeSwitch:focus-within { outline:none; }
+:where(a,button,select,summary) { -webkit-tap-highlight-color:transparent; }

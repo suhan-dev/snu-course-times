@@ -108,7 +108,9 @@ function arrangeMeetings(items) {
     group.conflict=!group.point && overlapKeys.size>1;
     if (group.conflict) group.entries.forEach(e=>conflicts.add(e.row.key));
   }
-  return {meetings,conflicts};
+  const placed = new Set(meetings.flatMap(m=>m.entries.map(item=>item.row.key)));
+  const unplaced = items.filter(row=>!placed.has(row.key));
+  return {meetings,conflicts,unplaced};
 }
 
 function describeMeeting(group,row) {
@@ -172,12 +174,43 @@ function initMeetings() {
   }
 }
 
+function placementLabel(row) {
+  if (!row.schedule && !row.timeSlots) return "시간 미정";
+  if (row.dayList?.length===1 && row.dayList[0]==="토") return "토요일";
+  return "표 밖 수업";
+}
+
+function renderUnplaced(rows) {
+  const section=byId("outsideGrid");
+  const list=byId("outsideCourses");
+  section.hidden=!rows.length;
+  if (!rows.length) {list.replaceChildren();return;}
+  const common=rows.every(row=>placementLabel(row)==="시간 미정");
+  byId("outsideLabel").textContent=(common?"시간 미정":"기타 수업")+" "+rows.length;
+  const offset=list.scrollLeft;
+  const frag=document.createDocumentFragment();
+  for(const row of rows){
+    const label=[common?"":placementLabel(row),row.courseName,publicLabel(row.professor)].filter(Boolean).join(" · ");
+    const button=labelNode("button","outsideCourse",label);
+    button.type="button";
+    button.title=label+" · "+row.section+"분반";
+    button.dataset.course=row.key;
+    button.addEventListener("click",()=>{
+      showScheduleCourse(row);
+      if(smallScreen.matches)showDetailSheet(row);
+    });
+    frag.append(button);
+  }
+  list.replaceChildren(frag);
+  list.scrollLeft=offset;
+}
+
 function renderSchedule() {
   document.querySelector("#meetingInfo").hidden=true;
   const items=selectedRows();
-  const {meetings,conflicts}=arrangeMeetings(items);
+  const {meetings,conflicts,unplaced}=arrangeMeetings(items);
   const table=document.querySelector("#timetable");
-  table.dataset.empty=items.length===0?"start":!meetings.length?"noTime":"no";
+  renderUnplaced(unplaced);
   const caption=document.querySelector("#gridCaption");
   caption.textContent=rawData.meta.label.replace(/^(\d{4}) /,"$1년 ");
   caption.title=caption.textContent;

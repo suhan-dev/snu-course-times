@@ -11,7 +11,9 @@
     const theme=value==="light"?"light":"dark";
     root.dataset.theme=theme;
     const bar=document.querySelector('meta[name="theme-color"]');
-    if(bar)bar.content=theme==="light"?"#fafafa":"#1c1d20";
+    const chrome=theme==="light"?"#ffffff":"#1c1d20";
+    if(bar)bar.content=chrome;
+    root.style.backgroundColor=chrome;
     window.dispatchEvent(new CustomEvent("snu-theme",{detail:theme}));
   }
   function set(theme){
@@ -25,3 +27,14 @@
   window.SNUTheme={read,set,toggle:()=>set(root.dataset.theme==="dark"?"light":"dark")};
   apply(read());
 })();
+
+// Native pickers may leave :focus-visible active after a tap. Keep the focus
+// indicator for keyboard navigation and suppress only the pointer residue.
+document.addEventListener("pointerdown",()=>{
+  document.documentElement.setAttribute("data-pointer-input","");
+},true);
+document.addEventListener("keydown",event=>{
+  if(event.key==="Tab" || event.key.startsWith("Arrow")) {
+    document.documentElement.removeAttribute("data-pointer-input");
+  }
+},true);

@@ -1,41 +1,4 @@
-:root {
-  color-scheme: light;
-  --ink: #1d1d1f;
-  --muted: #66676d;
-  --line: #dedee1;
-  --fine: #e9e9ec;
-  --panel: #fff;
-  --surface: #fff;
-  --sidebar: #f7f7f8;
-  --soft: #f1f1f3;
-  --field: #fff;
-  --border: #ceced2;
-  --accent: #252528;
-  --accent-ink: white;
-  --blue: #0065c7;
-  --signal: #be392f;
-  --gap: clamp(14px,1.45vw,24px);
-  --axis: 56px;
-  --radius: 4px;
-  --minute-px: .7px;
-}
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --ink: #f3f3f5;
-  --muted: #b4b4bb;
-  --line: #38383c;
-  --fine: #29292d;
-  --panel: #19191b;
-  --surface: #1e1e20;
-  --sidebar: #202023;
-  --soft: #303035;
-  --field: #262629;
-  --border: #49494e;
-  --accent: #ececee;
-  --accent-ink: #161617;
-  --blue: #91c3ff;
-  --signal: #ff9085;
-}
+:root { --gap: clamp(14px,1.45vw,24px); --axis:56px; --minute-px:.7px; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 .srOnly { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
@@ -71,7 +34,6 @@ svg.lucide { width:16px; height:16px; flex:none; }
 .eyebrow,.documentEyebrow { font-weight:500; display:block; color:var(--muted); font-size:12px; margin:0 0 3px; line-height:1.35; }
 .titleRow { gap:14px; flex-wrap:wrap; row-gap:3px; }
 .lastUpdatedBadge,.assignmentLink,.titleRow .upLink { font-size:12px; line-height:1.5; white-space:nowrap; font-weight:500; color:var(--muted); margin:0; text-decoration:none; }
-.lastUpdatedBadge { font-variant-numeric:tabular-nums; margin-left:4px; }
 .titleRow .upLink,.assignmentLink { color:var(--ink); }
 .headerActions { gap:4px; flex:none; }
 .termPicker { padding:0 6px 0 10px; border:1px solid var(--line); border-radius:var(--radius);gap:2px; }
@@ -107,7 +69,8 @@ svg.lucide { width:16px; height:16px; flex:none; }
 .panelBlock.grow,.selectedPanel,.detailPanel { display:flex; flex-direction:column; }
 .panelBlock.grow,.detailPanel { border-top:1px solid var(--line); }
 .panelBlock.grow { flex:1; min-height:230px; }
-.grow .panelTitle,.compactTitle { margin-bottom:6px; }
+.grow .panelTitle { margin-bottom:10px; }
+.compactTitle { margin-bottom:6px; }
 .courseResults,.detailList,.selectedCourses,.searchPanel,.schedulePanel,.timetable { scrollbar-width:thin; scrollbar-color:var(--border) transparent; }
 .courseResults,.selectedCourses,.detailList { flex:1; min-height:0; overflow:auto; }
 .courseCard,.selectedCard { position:relative; cursor:pointer;padding:12px 1px;border-bottom:1px solid var(--line); }
@@ -120,7 +83,7 @@ svg.lucide { width:16px; height:16px; flex:none; }
 .courseMeta,.courseTime,.selectedCard p,.chosenTimes { font-size:12px;line-height:1.46; margin:3px 0 0; color:var(--muted); }
 .courseTime,.chosenTimes { color:var(--ink);font-variant-numeric:tabular-nums; }
 .courseMeta { font-weight:400; }
-.courseCard.selected,.selectedCard.related { background:var(--soft); }
+
 .addButton,.removeButton { min-height:26px; padding:0 6px; font-size:12px; font-weight:550; }
 .addButton { background:var(--field); border:1px solid var(--border); padding-inline:9px; }
 .removeButton,.addButton.isRemove,.dangerButton { color:var(--signal); }
@@ -170,8 +133,6 @@ svg.lucide { width:16px; height:16px; flex:none; }
 .isPoint .courseBlock strong:before { content:"교시 "; }
 .candidateSlot { position:absolute;z-index:3;inset-inline:2px;pointer-events:none;border:1px dashed var(--muted);color:var(--ink);background:var(--soft);border-radius:3px;font-size:12px;line-height:1.4;font-weight:500;padding:6px;overflow:hidden; }
 .candidateSlot.wouldOverlap { border:2px dashed var(--signal);background:transparent; }
-.timetable:not(.previewing):is([data-empty="start"],[data-empty="noTime"]):after { position:absolute;content:"검색 결과에서 수업을 추가하세요";top:44%;left:50%;transform:translate(-50%,-50%);background:var(--panel);color:var(--muted);padding:10px 18px;pointer-events:none;white-space:nowrap;font-size:14px; }
-.timetable:not(.previewing)[data-empty="noTime"]:after { content:"표시할 평일 수업 시간이 없습니다"; }
 .meetingInfo { position:fixed;z-index:50;width:min(340px,calc(100vw - 24px));max-height:min(390px,55vh);overflow:auto;padding:9px;background:var(--surface);border:1px solid var(--line);border-radius:7px;box-shadow:0 8px 30px #0002,0 2px 5px #0001; }
 .meetingInfo>strong { display:block;padding:6px 8px 8px;color:var(--muted);font-size:13px; }
 .meetingInfo button { display:block;padding:9px;width:100%;text-align:left;line-height:1.45;overflow-wrap:anywhere; }
@@ -210,7 +171,7 @@ svg.lucide { width:16px; height:16px; flex:none; }
 body .upPanel,body .upOk,body .upChip { border-radius:5px; }
 body .upPanel { --up-accent:var(--accent); }
 @media (hover:hover) {
-  .ghostButton:hover,.addButton:hover,.wideButton:hover,.meetingInfo button:hover,.selectedCard:hover,.courseCard:hover,#shareScheduleButton:hover { background:var(--soft); }
+  .ghostButton:hover,.addButton:hover,.wideButton:hover,.meetingInfo button:hover,#shareScheduleButton:hover { background:var(--soft); }
   .assignmentLink:hover,.titleRow .upLink:hover,.removeButton:hover,.timeOrigin summary:hover { text-decoration:underline; text-underline-offset:2px; }
   .primaryButton:hover { opacity:.86; }
 }
@@ -471,15 +432,6 @@ body .upPanel { --up-accent:var(--accent); }
   .searchControls #courseSearchInput { padding-inline-start:30px; }
 }
 
-/* Dark-mode studies. Keep the timetable geometry independent of the selected style. */
-:root[data-theme=dark][data-look=D] {
-  --ink:#f1f2f4; --muted:#b5b6bb; --border:#44464c;
-  --soft:#303238; --field:#28292d; --accent:#ededee; --signal:#ff998e;
-}
-:root[data-theme=dark][data-look=D] {
-  --panel:#1c1d20; --surface:#202124; --sidebar:#242528;
-  --line:#38393e; --fine:#303135;
-}
 :root[data-look=D] .courseBlock:not(.narrow) { padding-inline:9px;gap:3px; }
 :root[data-look=D] .courseBlock:not(.narrow) strong {font-size:13.5px;letter-spacing:-.02em;}
 :root[data-theme=dark][data-look=D] .courseBlock .professorName {
@@ -522,11 +474,10 @@ dialog::backdrop { background:rgb(8 10 14/.44); }
 .selectedCard .rowInfo .courseTitleLine:before { content:""; width:7px;height:7px;border-radius:50%;background:var(--course-dot); flex:none; transform:translateY(-1px); }
 .selectedCard .chosenTimes { padding-left:14px; }
 :root[data-theme=dark] .selectedCard .rowInfo .courseTitleLine:before { background:color-mix(in srgb,var(--course-dot) 72%,white); }
-.courseCard:hover,.selectedCard:hover,.courseCard.selected,.selectedCard.selected,.selectedCard.related {
+.courseCard.flashed,.selectedCard.flashed {
   background:color-mix(in srgb,var(--ink) 4%,transparent); }
-.courseCard.selected .rowCourse,.selectedCard.selected .rowCourse { color:var(--blue); }
 .courseCard .addButton:active,.selectedCard .removeButton:hover { color:var(--signal); }
-.noCourses,.noSelection { color:var(--muted);font-size:13px; line-height:1.6; padding:20px 0; }
+.noCourses { color:var(--muted);font-size:13px; line-height:1.6; padding:20px 0; }
 .noCourses strong { color:var(--ink); }
 .noCourses p { margin-top:4px; }
 .schedulePanel { min-height:0;display:flex;overflow:auto; }
@@ -593,7 +544,7 @@ dialog::backdrop { background:rgb(8 10 14/.44); }
   body>.appHeader,.appShell>.schedulePanel,.calendarToolbar,.appShell>.searchPanel,.appShell>.calendarPanel,#managePanel {display:none;}
   .appShell {flex:1 1 auto;min-height:0;padding:0;overflow:hidden;}
   html[data-panel=week] .appShell>.calendarPanel {display:flex;flex-direction:column;min-height:0;flex:1;border:none;padding:0;}
-  .mobileTop { display:flex;align-items:center;flex:none;gap:13px;padding:calc(var(--safe-top) + 11px) var(--phone-pad) 12px; background:var(--panel);min-height:calc(var(--safe-top) + 72px); }
+  .mobileTop { display:flex;align-items:center;flex:none;gap:13px;padding:calc(var(--safe-top) + 11px) var(--phone-pad) 11px; background:var(--panel);height:calc(var(--safe-top) + 72px); }
   .mobileHeading {min-width:0;flex:1;}
   #smallTitle {font-size:20px;line-height:1.25;letter-spacing:-.042em;}
   #smallSummary { font-size:12.5px;line-height:17px;font-variant-numeric:tabular-nums;color:var(--muted);margin-top:4px;font-weight:500; }
@@ -623,20 +574,40 @@ dialog::backdrop { background:rgb(8 10 14/.44); }
   .courseBlock:not(.narrow) .professorName {font-size:11px;}
   html[data-panel=list] .mobileHeading,html[data-panel=list] .assignmentLink,html[data-panel=manage] .assignmentLink{display:none;}
   html[data-panel=list] #mobileSearch {display:block;}
-  html[data-panel=list] .mobileTop {min-height:0; padding-bottom:4px;gap:8px;}
+  html[data-panel=list] .mobileTop {gap:8px;}
   #mobileSearch .field {display:block;}
   #mobileSearch .field>span {display:none;}
   #mobileSearch .field>svg {bottom:12px;}
   #mobileSearch input {height:40px; width:100%; border-radius:6px;border:none;background:var(--soft);padding-inline:34px 10px;font-size:16px;}
   html[data-panel=list] .appShell>.searchPanel {display:flex;flex:1;border:0;background:var(--panel);min-height:0;overflow:hidden;}
-  .searchPanel .grow {flex:1 1 auto;min-height:0;border:0;overflow:hidden;padding:0 var(--phone-pad) 6px;}
+  .searchPanel .grow {flex:1 1 auto;min-height:0;border:0;overflow:hidden;padding:0;}
+  .grow .panelTitle,.grow .listTools {padding-inline:var(--phone-pad);}
+  #courseResults .courseCard {
+    padding-inline:var(--phone-pad);
+    background:transparent;
+    border-block-end:1px solid var(--fine);
+    -webkit-tap-highlight-color:transparent;
+    transition:background-color 140ms ease-out;
+  }
+  #courseResults .courseCard.flashed,#courseResults .courseCard:active {
+    background:color-mix(in srgb,var(--ink) 7%,var(--panel));
+    transition-duration:40ms;
+  }
+  #courseResults .rowInfo,#courseResults .addButton {
+    -webkit-tap-highlight-color:transparent;
+    background:transparent;
+  }
+  #courseResults .rowInfo:focus-visible,#courseResults:focus-visible {outline:none;}
+  #courseResults .rowInfo:focus-visible .rowCourse {text-decoration:underline;text-underline-offset:3px;}
+  #courseResults .noCourses {padding-inline:var(--phone-pad);}
+  @media (prefers-reduced-motion:reduce){#courseResults .courseCard {transition:none;}}
   .listTools {display:flex;align-items:center;justify-content:space-between;order:-1;font-size:13px;color:var(--muted);margin-bottom:11px;border-bottom:1px solid var(--line);}
   .listTools label {display:flex;align-items:center;gap:7px;min-height:40px;cursor:pointer;}
   #fitsSchedule {margin:0;accent-color:var(--blue);width:15px;height:15px;}
   .listTools .unavailable {opacity:.65;}
   #listFilters {font-weight:550;min-width:50px;color:var(--ink);}
   #listFilters.filtered {color:var(--blue);}
-  .grow .panelTitle {align-items:baseline;margin-bottom:3px;}
+  .grow .panelTitle {align-items:baseline;margin-bottom:7px;}
   .courseResults {flex:1;max-height:none;overflow:auto;}
   .courseCard .rowInfo {padding:14px 0;gap:4px;}
   .rowCourse {font-size:15px;}
@@ -733,8 +704,7 @@ dialog::backdrop { background:rgb(8 10 14/.44); }
 /* Bottom-align the desktop wordmark and date without reducing target sizes. */
 @media (min-width:760px) {
   .appHeader .titleRow { align-items:flex-end; flex-wrap:nowrap; gap:16px; }
-  .appHeader h1,.appHeader .lastUpdatedBadge { line-height:1.05;white-space:nowrap; }
-  .appHeader .lastUpdatedBadge { flex-basis:auto;order:0;margin:0; }
+  .appHeader h1 { line-height:1.05;white-space:nowrap; }
   .selectedCard { padding-inline:7px 0; }
   .selectedCard .removeButton { box-sizing:border-box;align-self:center;justify-content:flex-end;padding:0 12px 0 5px;min-width:42px;margin:0; }
   .courseCard .addButton { padding-inline:5px 9px; }
@@ -771,9 +741,11 @@ dialog::backdrop { background:rgb(8 10 14/.44); }
   #manageTitle {display:none;font-size:20px;}
   html[data-panel=manage] #manageTitle {display:inline;}
   html[data-panel=manage] #mobileOptions {display:none;}
-  .mobileHeading #mobileOptions {width:auto;min-height:30px;gap:5px;padding:0;margin:0;text-align:left;}
+  .mobileHeading #mobileOptions {position:relative;cursor:pointer;width:auto;min-height:30px;gap:5px;padding:0;margin:0;text-align:left;}
+  #mobileTermSelect {position:absolute;inset:-5px 0;opacity:0;height:40px;width:100%;font-size:16px;padding:0;cursor:pointer;}
+  #mobileOptions:has(select:focus-visible){outline:2px solid var(--blue);outline-offset:2px;}
   .mobileHeading #mobileOptions svg {width:15px;height:15px;color:var(--muted);}
-  .mobileTop .themeToggleButton {flex:none;display:inline-flex;align-items:center;justify-content:center;
+  .mobileTop .themeToggleButton {align-self:center;flex:none;display:inline-flex;align-items:center;justify-content:center;
     width:38px;height:40px;margin:0 -8px 0 -6px;padding:0;color:var(--ink);}
   .mobileTop .themeToggleButton svg {width:20px;height:20px;}
   .mobileTop #themeToggleText {display:none;}
@@ -824,3 +796,46 @@ dialog::backdrop { background:rgb(8 10 14/.44); }
 }
 
 .headerActions .assignmentLink>svg,.mobileTop .assignmentLink .termPrefix {display:none;}
+
+@media(max-width:759px){
+  body, .mobileTop {background:var(--panel);}
+  .mobileTop {padding-left:max(var(--phone-pad),env(safe-area-inset-left));padding-right:max(var(--phone-pad),env(safe-area-inset-right));}
+  #timetable[aria-busy=true] {cursor:progress;}
+  .mobileHeading:has(#mobileTermSelect:disabled) {opacity:.75;}
+}
+
+
+/* Meetings with no weekday interval never occupy arbitrary times on the grid. */
+.outsideGrid { flex:none; min-width:0; display:flex;align-items:center;gap:12px;border-top:1px solid var(--line); }
+.outsideGrid h3 { font-size:12px;font-weight:550;white-space:nowrap;color:var(--muted); }
+#outsideCourses { display:flex; align-items:center;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;min-width:0; }
+.outsideCourse {
+  min-height:42px;padding:0 13px;position:relative;font-size:13px;
+  font-weight:550;white-space:nowrap;color:var(--ink);border-radius:0;
+}
+.outsideCourse+.outsideCourse::before { content:"";width:1px;height:14px;position:absolute;left:0;top:calc(50% - 7px);background:var(--border); }
+.outsideCourse:hover,.outsideCourse:focus-visible {color:var(--blue);background:var(--soft);outline-offset:-2px;}
+@media(max-width:759px) {
+ .outsideGrid {padding-inline-start:var(--phone-pad);gap:2px;}
+ .outsideCourse {min-height:43px;}
+}
+@media(min-width:760px) {
+ .outsideGrid {align-items:baseline;}
+ #outsideCourses { flex-wrap:wrap;max-height:86px;overflow-y:auto; }
+}
+
+@media(min-width:760px){
+  .headerActions .themeToggleButton {justify-content:flex-start; flex-shrink:0;}
+  .headerActions #themeToggleText {width:5em;white-space:nowrap;text-align:left;}
+  .headerActions .termPicker select {width:125px;}
+
+}
+@media(min-width:760px) and (max-width:1080px){
+  .headerActions .termPicker select {width:107px;}
+}
+#themeToggleButton:hover,.headerActions .ghostButton:hover,.fileToolbar .toolButton:hover,
+#courseResults .addButton:hover { background:transparent; }
+html[data-pointer-input] #courseResults .rowInfo:focus .rowCourse { text-decoration:none; }
+@media(hover:hover) {
+  html:not([data-pointer-input]) .fileToolbar .toolButton:hover {color:var(--blue);}
+}

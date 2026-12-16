@@ -128,7 +128,6 @@
     });
     const assignedCount = baseRows.filter(assigned).length;
     const pendingCount = baseRows.length - assignedCount;
-    $("selectedDepartment").textContent = state.department === "__blank__" ? "개설학과 미표시" : state.department || state.college || "전체 학과";
     $("totalCount").textContent = number(baseRows.length);
     $("assignedCount").textContent = number(assignedCount);
     $("pendingCount").textContent = number(pendingCount);

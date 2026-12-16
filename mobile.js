@@ -44,7 +44,7 @@ function syncSmallHeader() {
   const count=els.selectedCount.textContent;
   const clashes=Number(els.conflictCount.textContent);
   byId("smallTitle").textContent=label;
-  byId("mobileOptions").setAttribute("aria-label",label+" 학기 및 검색 조건 변경");
+
   const subtitle=byId("smallSummary");
   subtitle.textContent=(smallPanel==="manage"?label+" · ":"")+count+"과목 · "+els.creditCount.textContent+"학점";
   if(clashes)subtitle.append(labelNode("span","warningText"," · "+clashes+"과목 겹침"));
@@ -62,6 +62,7 @@ function refreshFilterState() {
 
 function displayPanel(panel) {
   if(panel!=="manage")libraryEditing=false;
+  if(panel!=="list")resetCourseFlash();
   smallPanel=panel;
   document.documentElement.dataset.panel=panel;
   byId("meetingInfo").hidden=true;
@@ -99,6 +100,22 @@ function layoutForSize() {
   updateInstallation();
 }
 
+let flashedKey="";
+let flashTimer;
+function resetCourseFlash() {
+  clearTimeout(flashTimer);
+  flashedKey="";
+  document.querySelectorAll(".courseCard.flashed,.selectedCard.flashed").forEach(row=>row.classList.remove("flashed"));
+}
+function flashCourse(key) {
+  resetCourseFlash();
+  flashedKey=key;
+  for(const card of document.querySelectorAll(".courseCard,.selectedCard")) {
+    if(card.dataset.course===key)card.classList.add("flashed");
+  }
+  flashTimer=setTimeout(resetCourseFlash,1000);
+}
+
 function showDetailSheet(row) {
   detailKey=row.key;
   const adding=!selectedKeys.includes(row.key);
@@ -114,7 +131,7 @@ function initSmallScreen() {
     sheet.showModal();
     sheet.scrollTop=0;
   };
-  byId("mobileOptions").onclick=byId("listFilters").onclick=openFilters;
+  byId("listFilters").onclick=openFilters;
   byId("closeFilters").onclick=()=>sheet.close();
   byId("showResults").onclick=()=>{
     sheet.close();
