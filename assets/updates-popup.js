@@ -15,18 +15,19 @@
   const timetableHref = onProfessorPage ? "../?t=2027-1" : "./?t=2027-1";
 
   const css = `
-.upBackdrop{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(15,23,32,.38);backdrop-filter:blur(2px)}
-.upPanel{--up-surface:var(--surface,var(--panel,#fff));--up-accent:var(--accent,var(--mint-deep,#2d8f80));--up-soft:var(--tint,var(--soft,#f0f7fb));
- width:min(560px,100%);max-height:min(82vh,760px);display:flex;flex-direction:column;background:var(--up-surface);color:var(--ink,#213044);
- border:1px solid var(--line,#dce7ef);border-radius:14px;box-shadow:0 24px 60px rgba(0,0,0,.22);overflow:hidden;font:inherit}
-.upHead{padding:20px 22px 14px;border-bottom:1px solid var(--line,#dce7ef)}
-.upEyebrow{margin:0 0 4px;font-size:12px;font-weight:700;color:var(--up-accent);letter-spacing:.02em}
-.upTitle{margin:0;font-size:19px;font-weight:800;line-height:1.3}
+.upPanel{--up-surface:var(--surface,#fff);--up-accent:var(--blue,#0065c7);--up-soft:var(--soft,#f1f1f3);
+ width:min(540px,calc(100% - 32px));max-height:min(82dvh,720px);padding:0;background:var(--up-surface);color:var(--ink,#1d1d1f);
+ border:1px solid var(--border,#ceced2);border-radius:8px;box-shadow:0 16px 48px #0003;overflow:hidden;font:inherit;letter-spacing:0}
+.upPanel[open]{display:flex;flex-direction:column}
+.upPanel::backdrop{background:rgb(8 10 14/.44)}
+.upHead{flex:none;padding:16px 18px 12px;border-bottom:1px solid var(--line,#dedee1)}
+.upEyebrow{margin:0 0 4px;font-size:11px;font-weight:550;color:var(--muted,#66676d)}
+.upTitle{margin:0;font-size:19px;font-weight:650;line-height:1.3}
 .upSub{margin:4px 0 0;font-size:13px;color:var(--muted,#6d7a8d)}
-.upChips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
-.upChip{display:inline-flex;gap:5px;align-items:baseline;padding:5px 10px;border-radius:999px;background:var(--up-soft);font-size:12.5px;font-weight:600}
+.upChips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.upChip{display:inline-flex;gap:5px;align-items:baseline;padding:4px 8px;border-radius:var(--radius,4px);background:var(--up-soft);font-size:12px;font-weight:550}
 .upChip b{font-size:14px;color:var(--up-accent)}
-.upBody{overflow:auto;padding:6px 22px 10px;overscroll-behavior:contain}
+.upBody{min-height:0;overflow:auto;padding:0 18px 8px;overscroll-behavior:contain;overflow-wrap:anywhere}
 .upSection{padding:12px 0;border-bottom:1px solid var(--line,#dce7ef)}
 .upSection:last-child{border-bottom:0}
 .upSection h3{margin:0 0 8px;font-size:14px;font-weight:800}
@@ -44,13 +45,20 @@
 .upPast{font-size:12.5px;color:var(--muted,#6d7a8d)}
 .upPast summary{cursor:pointer;font-weight:700;color:var(--ink,#213044);font-size:13px}
 .upPast ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px}
-.upFoot{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:12px 22px 16px;border-top:1px solid var(--line,#dce7ef)}
+.upFoot{flex:none;display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 18px;border-top:1px solid var(--line,#dedee1)}
 .upFoot a{color:var(--up-accent);font-size:13px;font-weight:700;text-decoration:none}
 .upFoot a:hover{text-decoration:underline}
-.upOk{min-width:84px;height:36px;padding:0 16px;border:0;border-radius:999px;background:var(--up-accent);color:var(--up-surface);font:inherit;font-weight:800;cursor:pointer}
+.upOk{flex:none;min-width:64px;min-height:36px;padding:0 12px;border:0;border-radius:var(--radius,4px);background:var(--accent,#252528);color:var(--accent-ink,#fff);font:inherit;font-weight:650;cursor:pointer}
+.upOk:hover{background:var(--accent,#252528);opacity:.86}
 .upLink{margin-left:8px;padding:0;border:0;background:none;color:var(--up-accent,var(--accent,var(--mint-deep,#2d8f80)));font:inherit;font-size:inherit;font-weight:700;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
-.upLink.isNew::after{content:"";display:inline-block;width:6px;height:6px;margin-left:4px;vertical-align:middle;border-radius:50%;background:var(--coral,#ff8e83)}
-@media (max-width:560px){.upBackdrop{align-items:flex-end;padding:0}.upPanel{width:100%;max-height:88vh;border-radius:16px 16px 0 0}}
+.upLink.isNew::after{content:"";display:inline-block;width:5px;height:5px;margin-left:4px;vertical-align:middle;border-radius:50%;background:var(--signal,#be392f)}
+@media (max-width:760px), (max-height:500px) and (max-width:1000px){
+  .upPanel{inset:auto max(0px,env(safe-area-inset-right)) 0 max(0px,env(safe-area-inset-left));margin:0;width:auto;max-width:none;max-height:min(86dvh,calc(100dvh - max(20px,env(safe-area-inset-top))));border-radius:8px 8px 0 0}
+  .upHead{padding:12px 16px 10px}
+  .upBody{padding-inline:16px;touch-action:pan-y}
+  .upFoot{padding:6px 16px calc(6px + env(safe-area-inset-bottom))}
+  .upOk{min-height:44px}
+}
 `;
 
   const esc = (value) => String(value ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -141,12 +149,13 @@
   }
 
   function open() {
-    if (document.querySelector(".upBackdrop")) return;
+    if (document.querySelector(".upPanel[open]")) return;
     const sections = sectionsFor(latest);
     const past = history.slice(1, 8);
-    const backdrop = document.createElement("div");
-    backdrop.className = "upBackdrop";
-    backdrop.innerHTML = `<div class="upPanel" role="dialog" aria-modal="true" aria-labelledby="upTitle">
+    const dialog = document.createElement("dialog");
+    dialog.className = "upPanel";
+    dialog.setAttribute("aria-labelledby", "upTitle");
+    dialog.innerHTML = `
       <header class="upHead">
         <p class="upEyebrow">${esc(latest.termLabel)} 수강편람</p>
         <h2 id="upTitle" class="upTitle">새로 바뀐 내용</h2>
@@ -160,29 +169,35 @@
       </div>
       <footer class="upFoot">
         <a href="${onProfessorPage ? timetableHref : professorsHref}">${onProfessorPage ? "2027 1학기 시간표 보기" : "교수 배정 현황 보기"}</a>
-        <button class="upOk" type="button">확인</button>
-      </footer>
-    </div>`;
+        <button class="upOk" type="button" autofocus>확인</button>
+      </footer>`;
     const close = () => {
-      backdrop.remove();
-      document.removeEventListener("keydown", onKey);
       try { localStorage.setItem(SEEN_KEY, latest.id); } catch {}
       document.querySelector(".upLink")?.classList.remove("isNew");
+      dialog.close();
+      dialog.remove();
     };
-    const onKey = (event) => { if (event.key === "Escape") close(); };
-    backdrop.addEventListener("click", (event) => {
-      if (event.target === backdrop) return close();
+    dialog.addEventListener("cancel", (event) => {
+      event.preventDefault();
+      close();
+    });
+    dialog.addEventListener("click", (event) => {
+      if (event.target === dialog) {
+        const { left, top, right, bottom } = dialog.getBoundingClientRect();
+        const outside = event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom;
+        if (outside) close();
+        return;
+      }
       const toggle = event.target.closest("[data-toggle]");
       if (toggle) {
-        const list = backdrop.querySelector(`[data-more="${toggle.dataset.toggle}"]`);
+        const list = dialog.querySelector(`[data-more="${toggle.dataset.toggle}"]`);
         list.hidden = !list.hidden;
         toggle.textContent = list.hidden ? `${list.children.length}개 더 보기` : "접기";
       }
     });
-    backdrop.querySelector(".upOk").addEventListener("click", close);
-    document.addEventListener("keydown", onKey);
-    document.body.append(backdrop);
-    backdrop.querySelector(".upOk").focus({ preventScroll: true });
+    dialog.querySelector(".upOk").addEventListener("click", close);
+    document.body.append(dialog);
+    dialog.showModal();
   }
 
   function init() {
@@ -197,6 +212,7 @@
     if (anchor) {
       const link = document.createElement("button");
       link.type = "button";
+      link.setAttribute("aria-haspopup", "dialog");
       link.className = "upLink" + (seen !== latest.id && fresh ? " isNew" : "");
       link.textContent = "변경 내역";
       link.addEventListener("click", open);

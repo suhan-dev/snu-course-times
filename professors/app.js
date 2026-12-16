@@ -1,6 +1,11 @@
 "use strict";
 
 (() => {
+  // iOS Safari can ignore the viewport zoom limit for touch gestures.
+  if (matchMedia("(pointer:coarse)").matches) {
+    document.addEventListener("gesturestart", (event) => event.preventDefault(), { passive: false });
+  }
+
   const data = window.SNU_PROFESSOR_ASSIGNMENTS;
   const timeInfo = window.SNU_TIME_INFO;
   const search = window.SNU_PROFESSOR_SEARCH;
@@ -41,7 +46,13 @@
   };
   const number = (value) => value.toLocaleString("ko-KR");
   const updated = data.meta.fetchedAt?.match(/^(\d{4})-(\d{2})-(\d{2})\s+(\d{2}):(\d{2})/);
-  $("lastUpdated").textContent = updated ? `최근 확인 ${updated[1]}.${updated[2]}.${updated[3]} ${updated[4]}:${updated[5]} KST` : "확인 시간 미제공";
+  const lastUpdated = $("lastUpdated");
+  const shortTime = updated ? `${updated[2]}.${updated[3]} ${updated[4]}:${updated[5]} KST` : "확인 시간 미제공";
+  const fullTime = updated ? `최근 확인 ${updated[1]}.${shortTime}` : shortTime;
+  lastUpdated.querySelector(".updatedFull").textContent = fullTime;
+  const compactTime = lastUpdated.querySelector(".updatedCompact");
+  compactTime.textContent = shortTime;
+  compactTime.title = fullTime;
   $("sourceLink").href = data.meta.sourceUrl;
   $("departmentCount").textContent = `${number(departments.length)}개`;
   $("allDepartmentTotal").textContent = number(rows.length);
@@ -244,13 +255,11 @@
   }
   $("themeButton").addEventListener("click",()=>window.SNUTheme.toggle());
   window.addEventListener("snu-theme",renderTheme);
-  ["departmentSearch", "mobileDepartmentSearch"].forEach((id) => $(id).addEventListener("input", (event) => {
+  $("departmentSearch").addEventListener("input", (event) => {
     state.departmentQuery = event.target.value;
-    $("departmentSearch").value = state.departmentQuery;
-    $("mobileDepartmentSearch").value = state.departmentQuery;
     renderDepartmentSelect();
     renderDepartments();
-  }));
+  });
   $("allDepartments").addEventListener("click", () => selectDepartment(""));
   $("departmentSelect").addEventListener("change", (event) => selectDepartment(event.target.value));
   $("collegeSelect").addEventListener("change", (event) => {
@@ -264,7 +273,7 @@
   ["courseSearch", "professorSearch", "courseGroupFilter", "englishOnly", "sortSelect"].forEach((id) => $(id).addEventListener(id.includes("Search") ? "input" : "change", () => { state.page = 1; applyFilters(); }));
   document.querySelectorAll("[data-status]").forEach((button) => button.addEventListener("click", () => { state.status = button.dataset.status; state.page = 1; applyFilters(); }));
   $("resetFilters").addEventListener("click", () => {
-    ["courseSearch", "professorSearch", "departmentSearch", "mobileDepartmentSearch", "collegeSelect"].forEach((id) => { $(id).value = ""; });
+    ["courseSearch", "professorSearch", "departmentSearch", "collegeSelect"].forEach((id) => { $(id).value = ""; });
     englishOnly.checked = false;
     refreshSuggestions?.();
     groupInputs.forEach((input) => { input.checked = false; });

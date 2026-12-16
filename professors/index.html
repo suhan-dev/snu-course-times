@@ -2,7 +2,7 @@
 <html lang="ko">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
     <title>서울대 교수배정</title>
     <meta name="description" content="과목과 학과별로 담당교수와 배정 현황을 확인하세요." />
     <meta property="og:title" content="서울대 교수배정" />
@@ -33,26 +33,27 @@
     <meta name="theme-color" content="#1c1d20" />
     <link rel="stylesheet" href="../assets/palette.css?v=20261216-rc5" />
     <script src="../assets/theme.js?v=20261216-rc2"></script>
-    <link rel="stylesheet" href="./styles.css?v=20261216-rc5" />
+    <link rel="stylesheet" href="./styles.css?v=20261217-1" />
     <script defer src="../assets/lucide.min.js"></script>
     <script defer src="../data/professors-data.js?v=20261217000235"></script>
     <script defer src="./time-info.js?v=20261112-1"></script>
     <script defer src="./search.js?v=20261216-rc5"></script>
-    <script defer src="./app.js?v=20261216-rc5"></script>
+    <script defer src="./app.js?v=20261217-1"></script>
     <script defer src="../data/updates.js?v=20261217000235"></script>
-    <script>
-      if (!matchMedia("(max-width:760px), (max-height:500px) and (max-width:1000px)").matches) {
-        window.addEventListener("DOMContentLoaded",()=>{
-          const popup=document.createElement("script");popup.src="../assets/updates-popup.js?v=20261214-1";
-          document.body.append(popup);
-        });
-      }
-    </script>
+    <script defer src="../assets/updates-popup.js?v=20261217-1"></script>
   </head>
   <body>
     <header class="pageHeader">
       <div class="identity">
-        <div><h1>교수 배정 현황 <span class="termBadge">2027-1</span></h1><p id="lastUpdated">공식 수강편람</p></div>
+        <div>
+          <h1>교수 배정 현황 <span class="termBadge">2027-1</span></h1>
+          <div class="updateMeta">
+            <p id="lastUpdated">
+              <span class="updatedFull">공식 수강편람</span>
+              <span class="updatedCompact">공식 수강편람</span>
+            </p>
+          </div>
+        </div>
       </div>
       <nav aria-label="페이지 메뉴">
         <a href="../?v=20261216-2" class="button" aria-label="서울대 시간표로 돌아가기"><i data-lucide="calendar-days"></i><span>서울대 시간표</span></a>
@@ -71,7 +72,6 @@
       <section class="coursePanel" aria-label="교수 배정 목록">
         <div class="scopeFilters">
           <label><span>단과대</span><select id="collegeSelect" aria-label="단과대 선택"></select></label>
-          <label class="searchBox mobileDepartmentSearch"><i data-lucide="search" aria-hidden="true"></i><input id="mobileDepartmentSearch" type="search" placeholder="학과 검색" aria-label="학과 검색" autocomplete="off" /></label>
           <label><span>학과</span><select id="departmentSelect" aria-label="학과 선택"></select></label>
         </div>
         <div class="courseTypeRow">

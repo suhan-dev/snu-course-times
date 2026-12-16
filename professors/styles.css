@@ -91,7 +91,6 @@ tbody tr:hover { background: var(--hover); }
 .scopeFilters { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 10px; margin-top: 0; }
 .scopeFilters label { min-width: 0; }
 .scopeFilters label > span { display: block; color: var(--muted); font-size: 11px; margin-bottom: 5px; }
-.mobileDepartmentSearch { display: none; }
 .courseTypeRow { display:flex;align-items:flex-end;gap:20px;margin-top:10px;position:relative; }
 .courseTypeRow .englishFilter {height:32px;}
 .courseGroupFilter { min-inline-size: 0; margin: 0; padding: 0; border: 0; }
@@ -124,6 +123,8 @@ body {
 .identity>div {display:flex;flex-direction:column;align-items:flex-start;gap:3px;}
 .identity h1 {font-size:22px; letter-spacing:-.035em; line-height:1.2;font-weight:650;}
 .identity h1 .termBadge {background:none;color:var(--muted);padding:0;font-size:13px;font-weight:550;letter-spacing:0;}
+.updateMeta {display:contents;}
+.updatedCompact {display:none;}
 .pageHeader #lastUpdated,.pageHeader .upLink {margin:0;padding:0;line-height:16px;font-size:12px;font-weight:500;text-align:left;}
 .pageHeader .upLink {text-decoration:none;color:var(--blue);}
 .pageHeader .upLink:hover {text-decoration:underline;}
@@ -163,13 +164,18 @@ td {border-color:var(--fine);}
 .dialogHeading,.dialogBody {color:var(--ink);}
 dialog {background:var(--surface);border-color:var(--border);}
 @media(max-width:760px), (max-height:500px) and (max-width:1000px) {
-  .departmentPanel,.summaryStrip,#resetFilters,.pageHeader #lastUpdated,.pageHeader .upLink {display:none;}
+  html,body,.coursePanel,.tableScroll,dialog,.dialogBody {touch-action:pan-x pan-y;}
+  .departmentPanel,.summaryStrip,#resetFilters,.identity h1 .termBadge,.updatedFull {display:none;}
   .pageHeader {
     min-height:calc(58px + var(--safe-top));height:calc(58px + var(--safe-top));padding:var(--safe-top) max(8px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left));
     background:var(--panel);gap:6px;
   }
   .identity h1 {font-size:19px;line-height:1.2;white-space:nowrap;gap:7px;flex-wrap:nowrap;}
-  .identity h1 .termBadge {font-size:11px;}
+  .updateMeta {display:flex;align-items:center;gap:8px;}
+  .updatedCompact {display:inline;}
+  .pageHeader #lastUpdated,.pageHeader .upLink {white-space:nowrap;font-size:11px;line-height:14px;letter-spacing:0;}
+  .pageHeader .upLink {position:relative;}
+  .pageHeader .upLink::before {content:"";position:absolute;inset:-3px 0;}
   .pageHeader nav {gap:5px;flex:none;}
   .pageHeader nav :is(a,button) {min-width:36px;min-height:40px;gap:4px;}
   .pageHeader nav #themeButton {width:38px;}
@@ -181,10 +187,8 @@ dialog {background:var(--surface);border-color:var(--border);}
   .workspace {display:flex;flex-direction:column;min-height:0;overflow:hidden;}
   .coursePanel {flex:1;min-height:0;padding:12px max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left));}
   .coursePanel > :not(.tableScroll) {flex-shrink:0;}
-  .scopeFilters {grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;gap:8px 10px;}
-  .scopeFilters label:last-child {grid-column:1/-1;}
-  .scopeFilters label>span {font-size:12px;font-weight:500;margin-bottom:4px;}
-  .mobileDepartmentSearch {display:flex;}
+  .scopeFilters {grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:8px;}
+  .scopeFilters label>span {display:none;}
   .coursePanel :is(select,.searchBox) {height:35px;}
   .coursePanel .searchBox {padding:0 9px;gap:6px;}
   .coursePanel .searchBox input {width:100%;font-size:16px;letter-spacing:-.025em;}
@@ -195,11 +199,11 @@ dialog {background:var(--surface);border-color:var(--border);}
   }
   .coursePanel .searchBox input::placeholder {font-size:12px;color:var(--muted);opacity:1;}
   .coursePanel .searchBox svg {width:15px;height:15px;}
-  .courseTypeRow {display:block;}
-  .courseTypeRow .englishFilter {position:absolute;right:0;top:-7px;height:30px;}
-  .courseGroupFilter legend {font-size:12px;line-height:16px;font-weight:500;}
-  .courseGroupOptions {column-gap:6px;justify-content:space-between;}
-  .courseGroupOptions label {font-size:12px;gap:4px;min-height:33px;}
+  .courseTypeRow {flex-wrap:wrap;align-items:center;gap:0 10px;margin-top:4px;}
+  .courseTypeRow .englishFilter {height:30px;}
+  .courseGroupFilter legend {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap;}
+  .courseGroupOptions {column-gap:8px;}
+  .courseGroupOptions label {font-size:12px;gap:4px;min-height:30px;white-space:nowrap;}
   .courseGroupOptions input {width:14px;height:14px;flex-basis:14px;accent-color:var(--muted);}
   .filterBar {grid-template-columns:minmax(0,1.32fr) minmax(0,1fr);gap:10px;margin-top:5px;}
   .listToolbar {gap:5px;margin:8px 0;}
@@ -214,7 +218,7 @@ dialog {background:var(--surface);border-color:var(--border);}
   .tableScroll {
     flex:1 1 0;min-height:0;overflow-y:auto;overflow-x:hidden;
     margin-inline:calc(-1 * max(16px,env(safe-area-inset-left))) calc(-1 * max(16px,env(safe-area-inset-right)));
-    border:0;border-top:1px solid var(--line);touch-action:pan-y pinch-zoom;
+    border:0;border-top:1px solid var(--line);
   }
   table,tbody {display:block;}
   thead {display:none;}
@@ -246,8 +250,6 @@ dialog {background:var(--surface);border-color:var(--border);}
 @media (min-width:530px) and (max-width:760px), (min-width:761px) and (max-height:500px) and (max-width:1000px) {
   .pageHeader nav a:not(#sourceLink) span {display:inline;}
   .pageHeader nav {gap:12px;}
-  .scopeFilters {grid-template-columns:1fr 1fr 1.4fr;}
-  .scopeFilters label:last-child {grid-column:auto;}
   .courseGroupOptions {justify-content:flex-start;gap:15px;}
 }
 @media(max-width:386px) {
@@ -256,6 +258,7 @@ dialog {background:var(--surface);border-color:var(--border);}
   .identity h1 {font-size:17px;}
   .courseGroupOptions label {font-size:11.5px;}
   .courseGroupOptions {column-gap:4px;}
+  .courseTypeRow {column-gap:6px;}
   .statusTabs {gap:10px;}
   .statusTabs span {display:none;}
   .listActions select {width:79px;}
@@ -263,7 +266,6 @@ dialog {background:var(--surface);border-color:var(--border);}
   .filterBar {grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);}
 }
 @media(max-width:345px) {
-  .identity h1 .termBadge {font-size:10px;}
   .pageHeader nav #sourceLink {padding:0;font-size:11px;}
   .courseGroupOptions {gap:2px;}
   .courseGroupOptions label {font-size:11px;gap:2px;}
@@ -273,18 +275,13 @@ dialog {background:var(--surface);border-color:var(--border);}
   .pageHeader {height:calc(50px + var(--safe-top));min-height:calc(50px + var(--safe-top));}
   .coursePanel {padding-top:7px;}
   .scopeFilters {gap:6px;}
-  .courseTypeRow {margin-top:5px;}
-  .courseGroupOptions label {min-height:30px;}
   .listToolbar {margin-block:4px;}
   .coursePanel :is(select,.searchBox) {height:32px;}
 }
 @media(max-height:500px) {
   .pageHeader {min-height:calc(43px + env(safe-area-inset-top));height:calc(43px + env(safe-area-inset-top));padding-block:env(safe-area-inset-top) 0;}
-  .scopeFilters {grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;}
-  .scopeFilters label:last-child {grid-column:auto;}
-  .scopeFilters label>span,.courseGroupFilter legend {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;}
-  .courseTypeRow {margin-top:2px;display:flex;align-items:center;justify-content:space-between;gap:6px;}
-  .courseTypeRow .englishFilter {position:static;height:26px;}
+  .courseTypeRow {margin-top:2px;}
+  .courseTypeRow .englishFilter {height:26px;}
   .courseGroupOptions label {min-height:26px;}
   .filterBar,.listToolbar {margin-block:2px;}
   .pagination {padding-block:0 env(safe-area-inset-bottom);}
