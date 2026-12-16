@@ -51,7 +51,7 @@ function syncSmallHeader() {
 }
 
 function refreshFilterState() {
-  const running = !!(els.professorSearch.value||els.department.value||els.startTime.value||els.endTime.value
+  const running = !!(byId("englishOnly").checked||els.professorSearch.value||els.department.value||els.startTime.value||els.endTime.value
     || document.querySelector('input[name=day]:checked,input[name=category]:not(:checked),input[name=grade]:not(:checked),input[name=major]:not(:checked)'));
   byId("listFilters").classList.toggle("filtered",running);
   const free=byId("fitsSchedule");
@@ -140,7 +140,7 @@ function initSmallScreen() {
     queueWindowUpdate();
   };
   byId("resetFilters").onclick=()=>{
-    for (const input of sheet.querySelectorAll('input[type=checkbox]'))input.checked=input.name!=="day";
+    for (const input of sheet.querySelectorAll('input[type=checkbox]'))input.checked=input.defaultChecked;
     sheet.querySelector('input[value=include]').checked=true;
     for(const field of [els.professorSearch,els.department,els.startTime,els.endTime])field.value="";
     byId("fitsSchedule").checked=false;

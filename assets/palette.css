@@ -46,3 +46,19 @@ html[data-pointer-input] :is(button,a,select,summary,[tabindex]):focus {
 html[data-pointer-input] #mobileOptions:has(select:focus),
 html[data-pointer-input] .modeSwitch:focus-within { outline:none; }
 :where(a,button,select,summary) { -webkit-tap-highlight-color:transparent; }
+
+/* A language constraint applies across the selected course types. */
+.englishFilter {
+  display:inline-flex; align-items:center; gap:5px; white-space:nowrap;
+  cursor:pointer; color:var(--muted); font-size:12px; line-height:16px; font-weight:500;
+}
+.englishFilter input {
+  flex:none; width:13px; height:13px; margin:0; cursor:pointer;
+  accent-color:var(--blue);
+  accent-color:color-mix(in srgb,var(--blue) 76%,var(--panel));
+}
+.englishFilter input:not(:checked):not(:focus-visible) {opacity:.72;}
+.englishFilter:has(input:checked) {color:color-mix(in srgb,var(--blue) 72%,var(--muted));}
+@media (forced-colors:active) {
+  .englishFilter input:not(:checked):not(:focus-visible) {opacity:1;}
+}

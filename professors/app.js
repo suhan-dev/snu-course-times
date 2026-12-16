@@ -13,7 +13,8 @@
     return;
   }
   const rows = data.rows;
-  search.suggest($("courseSearch"),rows);
+  const englishOnly = $("englishOnly");
+  const refreshSuggestions = search.suggest($("courseSearch"),rows,englishOnly);
   const pageSize = 60;
   const collator = new Intl.Collator("ko", { numeric: true });
   const groupInputs = Array.from($("courseGroupFilter").querySelectorAll('input[type="checkbox"]'));
@@ -117,8 +118,10 @@
   function applyFilters() {
     const query = normalize($("courseSearch").value);
     const professor = normalize($("professorSearch").value);
+    const onlyEnglish = englishOnly.checked;
     const groups = new Set(groupInputs.filter((input) => input.checked).map((input) => input.value));
     const baseRows = rows.filter((row) => {
+      if (onlyEnglish && !row.isEnglishLecture) return false;
       const search = searchable.get(row);
       return (!state.department || row.department === (state.department === "__blank__" ? "" : state.department))
         && (!state.college || row.college === (state.college === "__blank__" ? "" : state.college))
@@ -258,10 +261,12 @@
     renderDepartments();
     applyFilters();
   });
-  ["courseSearch", "professorSearch", "courseGroupFilter", "sortSelect"].forEach((id) => $(id).addEventListener(id.includes("Search") ? "input" : "change", () => { state.page = 1; applyFilters(); }));
+  ["courseSearch", "professorSearch", "courseGroupFilter", "englishOnly", "sortSelect"].forEach((id) => $(id).addEventListener(id.includes("Search") ? "input" : "change", () => { state.page = 1; applyFilters(); }));
   document.querySelectorAll("[data-status]").forEach((button) => button.addEventListener("click", () => { state.status = button.dataset.status; state.page = 1; applyFilters(); }));
   $("resetFilters").addEventListener("click", () => {
     ["courseSearch", "professorSearch", "departmentSearch", "mobileDepartmentSearch", "collegeSelect"].forEach((id) => { $(id).value = ""; });
+    englishOnly.checked = false;
+    refreshSuggestions?.();
     groupInputs.forEach((input) => { input.checked = false; });
     state.college = "";
     state.departmentQuery = "";

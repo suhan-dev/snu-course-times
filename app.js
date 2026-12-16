@@ -731,9 +731,11 @@ function applyFilters() {
   const start = els.startTime.value;
   const end = els.endTime.value;
 
+  const englishOnly=byId("englishOnly").checked;
   const freeOnly=smallScreen.matches && byId("fitsSchedule").checked && selectedKeys.length>0;
   const taken=freeOnly ? selectedRows().flatMap(parseBlocks) : [];
   visibleRows = rows.filter((row) => {
+    if(englishOnly && !row.isEnglishLecture)return false;
     if(freeOnly){
       if(selectedKeys.includes(row.key))return false;
       const times=parseBlocks(row);

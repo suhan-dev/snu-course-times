@@ -35,8 +35,8 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <script src="./assets/theme.js?v=20261216-rc2"></script>
-    <link rel="stylesheet" href="./assets/palette.css?v=20261216-rc2" />
-    <link rel="stylesheet" href="./styles.css?v=20261216-rc4" />
+    <link rel="stylesheet" href="./assets/palette.css?v=20261216-rc5" />
+    <link rel="stylesheet" href="./styles.css?v=20261216-rc5" />
   </head>
   <body>
     <div class="mobileTop">
@@ -102,12 +102,15 @@
           </div>
 
           <div class="filterGrid">
-            <fieldset class="checkgroup">
-              <legend>구분</legend>
-              <label><input type="checkbox" name="category" value="교양" checked />교양</label>
-              <label><input type="checkbox" name="category" value="학사" checked />학사</label>
-              <label><input type="checkbox" name="category" value="대학원" checked />대학원</label>
-            </fieldset>
+            <div class="categoryFilter">
+              <fieldset class="checkgroup">
+                <legend>구분</legend>
+                <label><input type="checkbox" name="category" value="교양" checked />교양</label>
+                <label><input type="checkbox" name="category" value="학사" checked />학사</label>
+                <label><input type="checkbox" name="category" value="대학원" checked />대학원</label>
+              </fieldset>
+              <label class="englishFilter" title="영어 강의만 보기"><input id="englishOnly" type="checkbox" autocomplete="off" />영강만</label>
+            </div>
 
             <fieldset class="checkgroup">
               <legend>학년</legend>
@@ -309,9 +312,9 @@
     <script src="./assets/lucide.min.js"></script>
     <script src="./data/estimated-2027-1.js?v=20261216175935"></script>
     <script src="./meetings.js?v=20261216-rc4"></script>
-    <script src="./professors/search.js?v=20261216-rc2"></script>
-    <script src="./mobile.js?v=20261216-rc2"></script>
-    <script src="./app.js?v=20261216-rc3"></script>
+    <script src="./professors/search.js?v=20261216-rc5"></script>
+    <script src="./mobile.js?v=20261216-rc5"></script>
+    <script src="./app.js?v=20261216-rc5"></script>
     <script src="./data/updates.js?v=20261216175935"></script>
   </body>
 </html>

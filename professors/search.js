@@ -31,18 +31,21 @@
     const doc=index(row);
     return doc.code.includes(query)||doc.name.includes(query)||doc.initials.includes(query)||sequenceMatch(doc.name,query);
   }
-  function suggest(field,rows) {
+  function suggest(field,rows,englishOnly) {
     if(field.hasAttribute("list"))return;
     const choices=document.createElement("datalist");
     choices.id=field.id+"Names";
     field.setAttribute("list",choices.id);
     field.after(choices);
-    const unique=[...new Map(rows.map(row=>[row.courseCode+"|"+row.courseName,row])).values()];
+    // A course may have both Korean and English sections. Filter before deduplicating.
+    const unique=items=>[...new Map(items.map(row=>[row.courseCode+"|"+row.courseName,row])).values()];
+    const courses=unique(rows);
+    const englishCourses=unique(rows.filter(row=>row.isEnglishLecture));
     function refresh() {
       const query=normalize(field.value);
       choices.replaceChildren();
       if(!query)return;
-      const hits=unique.filter(r=>matchesCourse(r,query));
+      const hits=(englishOnly?.checked ? englishCourses : courses).filter(r=>matchesCourse(r,query));
       const rank=r=>{
         const {name,initials,code}=index(r);
         if (name===query)return 0;
@@ -62,10 +65,12 @@
       }
     }
     field.addEventListener("input",refresh);
+    englishOnly?.addEventListener("change",refresh);
     field.addEventListener("keydown",e=>{
       if (e.key==="Enter"&&!e.isComposing&&matchMedia("(max-width:759px)").matches)field.blur();
     });
     refresh();
+    return refresh;
   }
   window.SNU_PROFESSOR_SEARCH=Object.freeze({normalize,sequenceMatch,initialMatch,matchesCourse,suggest});
 })();
