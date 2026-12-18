@@ -813,6 +813,10 @@ dialog::backdrop { background:rgb(8 10 14/.44); }
 
 .headerActions .assignmentLink>svg,.mobileTop .assignmentLink .termPrefix {display:none;}
 
+@media(max-width:759px) and (any-pointer:coarse) {
+  html[data-panel=week],html[data-panel=week] .calendarPanel {touch-action:pan-x pan-y;}
+}
+
 @media(max-width:759px){
   body, .mobileTop {background:var(--panel);}
   .mobileTop {padding-left:max(var(--phone-pad),env(safe-area-inset-left));padding-right:max(var(--phone-pad),env(safe-area-inset-right));}

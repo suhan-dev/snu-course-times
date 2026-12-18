@@ -1,6 +1,7 @@
 // Reuse the desktop controls and their listeners. Breakpoint changes must keep the
 // current document, active semester, filters and search results intact.
 const smallScreen = matchMedia("(max-width: 759px)");
+const touchInput = matchMedia("(any-pointer: coarse)");
 const byId = id => document.getElementById(id);
 const parked = new Map();
 let smallPanel = "week";
@@ -126,6 +127,14 @@ function showDetailSheet(row) {
 }
 
 function initSmallScreen() {
+  // Safari also emits GestureEvents for viewport pinches.
+  const preventWeekZoom = (event) => {
+    if (smallScreen.matches && touchInput.matches && smallPanel === "week") event.preventDefault();
+  };
+  for (const type of ["gesturestart", "gesturechange"]) {
+    document.addEventListener(type, preventWeekZoom, { passive: false });
+  }
+
   const sheet=byId("filterSheet");
   const openFilters=()=>{
     sheet.showModal();

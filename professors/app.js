@@ -21,6 +21,10 @@
   const englishOnly = $("englishOnly");
   const refreshSuggestions = search.suggest($("courseSearch"),rows,englishOnly);
   const pageSize = 60;
+  const courseTable = $("courseTable");
+  const tableScroll = $("tableScroll");
+  const rowTapTolerance = 10;
+  let rowPress = null;
   const collator = new Intl.Collator("ko", { numeric: true });
   const groupInputs = Array.from($("courseGroupFilter").querySelectorAll('input[type="checkbox"]'));
   const state = { college: "", department: "", departmentQuery: "", status: "all", page: 1 };
@@ -177,7 +181,18 @@
       const button = textNode("button", row.courseName, "courseButton");
       button.type = "button";
       button.title = `${row.courseName} 상세정보`;
-      button.addEventListener("click", () => openDetails(row));
+      button.setAttribute("aria-haspopup", "dialog");
+      tr.addEventListener("click", (event) => {
+        const press = rowPress;
+        rowPress = null;
+        if (event.detail > 0 && press && (
+          press.row !== tr || press.cancelled ||
+          Math.abs(tableScroll.scrollTop - press.scrollTop) > 1 ||
+          Math.abs(tableScroll.scrollLeft - press.scrollLeft) > 1
+        )) return;
+        button.focus({ preventScroll: true });
+        openDetails(row);
+      });
       courseCell.append(button);
       if (row.isEnglishLecture) courseCell.append(textNode("span", "영강", "englishBadge"));
       courseCell.append(textNode("span", `${row.courseCode} · ${row.section}`, "courseCode"));
@@ -195,13 +210,38 @@
       tr.append(courseCell, textNode("td", row.department || "미표시"), group, professor, textNode("td", row.credits || "-"), timeCell);
       fragment.append(tr);
     });
-    $("courseTable").replaceChildren(fragment);
+    courseTable.replaceChildren(fragment);
     $("resultCount").textContent = filteredRows.length ? `${number(filteredRows.length)}개 중 ${number(offset + 1)}-${number(Math.min(offset + pageSize, filteredRows.length))}` : "0개 강좌";
     $("pageNumber").textContent = `${state.page} / ${pages}`;
     $("previousPage").disabled = state.page <= 1;
     $("nextPage").disabled = state.page >= pages;
     $("exportButton").disabled = !filteredRows.length;
-    $("tableScroll").scrollTop = 0;
+    tableScroll.scrollTop = 0;
+  }
+
+  // Keep native scrolling and keyboard clicks. A drag can still generate a
+  // click when the pointer returns to the row where it started.
+  document.addEventListener("pointerdown", (event) => {
+    if (!event.isPrimary) {
+      if (event.pointerType === "touch" && rowPress) rowPress.cancelled = true;
+      return;
+    }
+    const row = event.target.closest("#courseTable tr");
+    rowPress = row && event.button === 0 ? {
+      row, id: event.pointerId, x: event.clientX, y: event.clientY,
+      scrollTop: tableScroll.scrollTop, scrollLeft: tableScroll.scrollLeft,
+      cancelled: false, released: false,
+    } : null;
+  }, { passive: true });
+
+  function trackRowPress(event) {
+    if (!rowPress || rowPress.released || event.pointerId !== rowPress.id) return;
+    const distance = Math.hypot(event.clientX - rowPress.x, event.clientY - rowPress.y);
+    if (distance > rowTapTolerance || event.type === "pointercancel") rowPress.cancelled = true;
+    if (event.type !== "pointermove") rowPress.released = true;
+  }
+  for (const type of ["pointermove", "pointerup", "pointercancel"]) {
+    document.addEventListener(type, trackRowPress, { passive: true });
   }
 
   function openDetails(row) {
