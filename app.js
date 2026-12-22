@@ -40,6 +40,7 @@ const els = {
   departmentList: document.querySelector("#departmentList"),
   startTime: document.querySelector("#startTime"),
   endTime: document.querySelector("#endTime"),
+  timeStatus: document.querySelector("#timeStatusFilter"),
   saveImage: document.querySelector("#saveImageButton"),
   newSchedule: document.querySelector("#newScheduleButton"),
   shareSchedule: document.querySelector("#shareScheduleButton"),
@@ -138,6 +139,8 @@ function refreshTermOptions() {
   for (const field of [els.startTime,els.endTime]) {
     field.replaceChildren(new Option("전체",""),...times.map(time=>new Option(time,time)));
   }
+  els.timeStatus.value="";
+  els.timeStatus.parentNode.hidden=!rows.some(row=>row.timeStatus);
   for (const field of [els.termSelect,els.mobileTermSelect]) field.value=activeTermId;
   document.title=`서울대 시간표 · ${rawData.meta.label || rawData.meta.term || activeTermId}`;
 }
@@ -715,6 +718,11 @@ function matchesTime(row, start, end) {
   return true;
 }
 
+function matchesTimeStatus(row, status) {
+  if (!status) return true;
+  return status === "none" ? !row.schedule : row.timeStatus === status;
+}
+
 function firstTimeForFilter(row) {
   return row.earliestStart || periodsByKey.get(row.key)?.[0]?.time || (row.timeSlots || "").match(/\d\d:\d\d/g)?.sort()[0] || "";
 }
@@ -730,6 +738,7 @@ function applyFilters() {
   const department = normalize(els.department.value);
   const start = els.startTime.value;
   const end = els.endTime.value;
+  const timeStatus = els.timeStatus.value;
 
   const englishOnly=byId("englishOnly").checked;
   const freeOnly=smallScreen.matches && byId("fitsSchedule").checked && selectedKeys.length>0;
@@ -747,6 +756,7 @@ function applyFilters() {
     if (department && !includesLooseSpacing(row.department, department)) return false;
     if (!matchesDays(row, days, dayMode)) return false;
     if (!matchesTime(row, start, end)) return false;
+    if (!matchesTimeStatus(row, timeStatus)) return false;
     if (!matchesCourseQuery(row, courseQuery)) return false;
     if (!includesLooseSpacing(professorSearchText(row), professorQuery)) return false;
     return true;
@@ -795,6 +805,15 @@ function selectCourse(row) {
   renderDetail(row);
 }
 
+// The status sits outside the truncated text so a long time never hides it.
+function timeLine(row,cl,text) {
+  const line=labelNode("span","timeLine","");
+  line.append(labelNode("span",cl,text));
+  const status=timeStatusLabel(row);
+  if(status)line.append(labelNode("span","timeStatus "+row.timeStatus,status));
+  return line;
+}
+
 function rowInfo(row,selectedList) {
   const button=document.createElement("button");
   button.type="button";button.className="rowInfo";
@@ -807,18 +826,18 @@ function rowInfo(row,selectedList) {
   const code=[row.courseCode,row.section].join("-");
   const instructor=[prof,commonRoom(row)].filter(Boolean).join(" · ");
   const meta=[instructor,row.department].filter(Boolean).join(" · ");
-  button.title=[row.courseName,code,prof,row.department,...meetingSummary(row)].filter(Boolean).join(" · ");
+  button.title=[row.courseName,code,prof,row.department,...meetingSummary(row),timeStatusLabel(row)].filter(Boolean).join(" · ");
   button.setAttribute("aria-label",row.courseName+" "+row.section+" 강의 상세");
   if(selectedList) {
     if (instructor) heading.append(labelNode("span","chosenProf",instructor));
     button.append(heading);
-    button.append(labelNode("span","chosenTimes",schedule||code));
+    button.append(timeLine(row,"chosenTimes",schedule||code));
   } else {
     heading.append(labelNode("span","sectionId",row.section+"분반"));
     button.append(heading);
     const line=labelNode("span","courseMeta",[meta,row.credits?row.credits+"학점":""].filter(Boolean).join(" · "));
     button.append(line);
-    button.append(labelNode("span","courseTime",schedule));
+    button.append(timeLine(row,"courseTime",schedule));
   }
   button.addEventListener("click",()=>{
     selectCourse(row);
@@ -1388,6 +1407,7 @@ function renderDetail(row) {
     else add("수업","시간 미정");
     add("강의실",roomNames(row.lectureRoom).join(", "));
   }
+  add("시간 공개",timeStatusLabel(row));
   const classification=[...new Set([row.category,row.grade,row.majorStatus].filter(x=>x&&x!=="미지정"))].join(" · ");
   add("구분",classification);
   add("신청 / 정원",row.enrollmentCapacity);
@@ -1403,6 +1423,7 @@ function renderDetail(row) {
     information.push("정확한 수업 시간은 아직 공개되지 않았습니다. "+source+" 기준으로 종료 시각을 계산했습니다.");
     if(row.timeSlots) information.push("수강편람 교시 · "+row.timeSlots);
   } else {
+    if(timeStatusLabel(row)) information.push(timeStatusNote[row.timeStatus]);
     if(row.scheduleSource) information.push(row.scheduleSource);
     if(row.roomSource && row.roomSource!==row.scheduleSource)information.push(row.roomSource);
   }
@@ -1531,9 +1552,9 @@ function downloadTimetableImage() {
       ctx.save();
       drawRoundedRect(ctx,x,y+2,w,Math.max(1,rowH-4),5);
       ctx.fillStyle=courseTints[color][dark?2:0];ctx.fill();
-      if (group.point) {
+      if (group.point || row.timeStatus==="preview") {
         ctx.strokeStyle=color;ctx.lineWidth=2;
-        if (group.point) ctx.setLineDash([5,3]);
+        ctx.setLineDash([5,3]);
         ctx.stroke();
       }
       ctx.clip();

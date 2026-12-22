@@ -287,3 +287,6 @@ dialog {background:var(--surface);border-color:var(--border);}
   .pagination {padding-block:0 env(safe-area-inset-bottom);}
 }
 .pageHeader nav button:hover {background:none;}
+/* Published in the listing, or seen only in the course detail lookup. */
+.timeStatus {display:inline-block;white-space:nowrap;font-size:11px;line-height:1.2;font-weight:600;color:var(--ink);}
+.timeStatus.preview {font-weight:450;color:var(--muted);}

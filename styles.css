@@ -875,3 +875,16 @@ html[data-pointer-input] #courseResults .rowInfo:focus .rowCourse { text-decorat
 @media(hover:hover) {
   html:not([data-pointer-input]) .fileToolbar .toolButton:hover {color:var(--blue);}
 }
+
+/* Published in the listing, or seen only in the course detail lookup. */
+.inlineControls .field.timeStatusField { grid-column:1/-1;grid-template-columns:max-content minmax(0,1fr); }
+.timeLine { display:flex;align-items:baseline;gap:7px;min-width:0; }
+.timeLine>:first-child { flex:0 1 auto;min-width:0; }
+.timeStatus { flex:none;white-space:nowrap;font-size:11px;line-height:1.4;font-weight:600;color:var(--ink); }
+.timeStatus.preview { font-weight:450;color:var(--muted); }
+.courseBlock.previewTime { position:relative; }
+.meeting:not(.candidateSlot) .previewTime::after {
+  content:"";position:absolute;inset:0;border:1px dashed color-mix(in srgb,currentColor 62%,transparent);
+  border-radius:inherit;pointer-events:none;
+}
+@media(max-width:759px) { .timeStatus { font-size:12px; } }

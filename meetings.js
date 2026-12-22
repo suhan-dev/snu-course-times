@@ -45,6 +45,16 @@ function meetingSummary(row) {
   return [...grouped.values()].map(({days,time,room})=>[days.join("·")+" "+time,room].filter(Boolean).join(" · "));
 }
 
+// Set only for the term whose listing is still filling in. Rows without a time have no status.
+const timeStatusText={confirmed:"확정",preview:"미리 확인"};
+const timeStatusNote={
+  confirmed:"수강편람 목록에 공개된 시간입니다.",
+  preview:"강좌 상세 조회에서 확인한 시간입니다. 수강편람 목록에는 아직 이 시간이 공개되지 않아 바뀔 수 있습니다."
+};
+function timeStatusLabel(row) {
+  return row.schedule && timeStatusText[row.timeStatus] || "";
+}
+
 // Estimates are a display layer. Never replace a published schedule or reinterpret a stale export.
 function estimateFor(row) {
   if (activeTermId !== "2027-1" || row.schedule || !row.timeSlots) return null;
@@ -121,7 +131,7 @@ function arrangeMeetings(items) {
 function describeMeeting(group,row) {
   const kind = group.point ? "교시" : "수업 시간";
   return [row.courseName + " " + row.section, publicLabel(row.professor), kind,
-    group.day + " " + group.label.replace("~","–"), meetingRoom(row,group), group.conflict ? "시간 겹침" : ""].filter(Boolean).join(" · ");
+    group.day + " " + group.label.replace("~","–"), timeStatusLabel(row), meetingRoom(row,group), group.conflict ? "시간 겹침" : ""].filter(Boolean).join(" · ");
 }
 
 function openMeeting(group,anchor) {
@@ -138,7 +148,7 @@ function openMeeting(group,anchor) {
       const name=document.createElement("b");
       name.textContent=[row.courseName,publicLabel(row.professor)].filter(Boolean).join(" · ");
       const details=document.createElement("span");
-      details.textContent=[row.courseCode+"-"+row.section, (meeting.point?"교시 ":"")+meeting.label.replace("~","–"),meetingRoom(row,meeting)].filter(Boolean).join(" · ");
+      details.textContent=[row.courseCode+"-"+row.section, (meeting.point?"교시 ":"")+meeting.label.replace("~","–"),timeStatusLabel(row),meetingRoom(row,meeting)].filter(Boolean).join(" · ");
       line.append(name,details);
       line.addEventListener("click",()=>{info.hidden=true;anchor.focus({preventScroll:true});showScheduleCourse(row);if (smallScreen.matches) showDetailSheet(row);});
       info.append(line);
@@ -277,7 +287,7 @@ function drawMeetings(meetings,previewKey=null) {
       btn.type="button"; btn.dataset.course=row.key;
       const [prof,place]=calendarMeta(row,group);
       const singleLine=rowHeight<34;
-      btn.className="courseBlock"+(singleLine?" oneLine":"")+(rowHeight>=58 && width>=72?" roomy":"")+(width<72?" narrow":"")+(width<25?" slim":"")+(estimateFor(row)?" estimated":"");
+      btn.className="courseBlock"+(singleLine?" oneLine":"")+(rowHeight>=58 && width>=72?" roomy":"")+(width<72?" narrow":"")+(width<25?" slim":"")+(estimateFor(row)?" estimated":"")+(row.timeStatus==="preview"?" previewTime":"");
       const [fill,ink,night,light]=courseTints[color];
       for(const [property,value] of Object.entries({fill,ink,night,light})) btn.style.setProperty("--course-"+property,value);
       btn.setAttribute("aria-label",describeMeeting(group,row));

@@ -12,7 +12,7 @@
   const $ = (id) => document.getElementById(id);
   const icons = () => window.lucide?.createIcons();
   icons();
-  if (!data?.rows || data.meta?.termId !== "2027-1" || !timeInfo?.describe || !timeInfo?.summarize
+  if (!data?.rows || data.meta?.termId !== "2027-1" || !timeInfo?.describe || !timeInfo?.summarize || !timeInfo?.summarizeStatus
     || !search?.normalize || !search?.sequenceMatch) {
     $("dataError").hidden = false;
     return;
@@ -151,8 +151,10 @@
     $("pendingCount").textContent = number(pendingCount);
     const times = timeInfo.summarize(baseRows);
     $("timedCount").textContent = number(times.known);
-    $("timeCountDetail").textContent = `정확 ${number(times.exact)} / 교시 ${number(times.period)}`;
-    $("timedCount").title = `정확한 수업 시간 공개 ${number(times.exact)}개 · 요일·교시만 확인 ${number(times.period)}개`;
+    const published = timeInfo.summarizeStatus(baseRows);
+    $("timeCountDetail").textContent = `확정 ${number(published.confirmed)} / 미리 확인 ${number(published.preview)}`
+      + (times.period ? ` / 교시 ${number(times.period)}` : "");
+    $("timedCount").title = `수강편람 목록에 공개 ${number(published.confirmed)}개 · 강좌 상세 조회에서만 확인 ${number(published.preview)}개 · 요일·교시만 확인 ${number(times.period)}개`;
     $("allTabCount").textContent = number(baseRows.length);
     $("assignedTabCount").textContent = number(assignedCount);
     $("pendingTabCount").textContent = number(pendingCount);
@@ -207,6 +209,10 @@
         timeCell.append(textNode("span", time.text, "periodTimes"));
         timeCell.title = `요일·교시 필터 확인: ${time.periods} · 정확한 시작·종료 시각 미공개`;
       } else timeCell.textContent = time.text;
+      if (time.status) {
+        timeCell.append(" ", textNode("span", time.statusText, `timeStatus ${time.status}`));
+        timeCell.title = time.statusNote;
+      }
       tr.append(courseCell, textNode("td", row.department || "미표시"), group, professor, textNode("td", row.credits || "-"), timeCell);
       fragment.append(tr);
     });
@@ -248,11 +254,13 @@
     $("dialogTitle").textContent = row.courseName;
     const group = courseGroup(row);
     const subtype = group === "학부 기타" ? row.majorStatus : "";
+    const time = timeInfo.describe(row);
     const fields = [
       ["담당교수", row.professor || "미정"], ["과목번호 / 분반", `${row.courseCode} / ${row.section}`],
       ["수업 구분", [group, subtype, row.grade, `${row.credits || "-"}학점`].filter(Boolean).join(" · ")],
       ["개설학과", `${row.college || "소속 미표시"} / ${row.department || "학과 미표시"}`],
       ["강의시간", row.schedule || "미공개"],
+      ...(time.status ? [["시간 공개", `${time.statusText} · ${time.statusNote}`]] : []),
       ...(row.timeSlots ? [["확인된 교시", row.timeSlots]] : []),
       ["강의실", row.lectureRoom || "미공개"],
       ...(row.isEnglishLecture ? [["강의 언어", "영어강의"]] : []),
@@ -266,14 +274,14 @@
   }
 
   function exportCsv() {
-    const fields = [["college", "단과대"], ["department", "학과"], ["courseLevel", "과정"], ["category", "교양/학사/대학원"], ["majorBinary", "전공 여부"], ["grade", "학년"], ["courseName", "과목명"], ["courseCode", "과목번호"], ["section", "분반"], ["professor", "담당교수"], ["credits", "학점"], ["schedule", "강의시간"], ["timeSlots", "확인된 요일·교시"], ["scheduleSource", "시간 출처"], ["lectureRoom", "강의실"]];
+    const fields = [["college", "단과대"], ["department", "학과"], ["courseLevel", "과정"], ["category", "교양/학사/대학원"], ["majorBinary", "전공 여부"], ["grade", "학년"], ["courseName", "과목명"], ["courseCode", "과목번호"], ["section", "분반"], ["professor", "담당교수"], ["credits", "학점"], ["schedule", "강의시간"], ["timeStatus", "시간 공개"], ["timeSlots", "확인된 요일·교시"], ["scheduleSource", "시간 출처"], ["lectureRoom", "강의실"]];
     const escape = (value) => {
       let text = String(value || "");
       if (/^[=+@-]/.test(text)) text = `'${text}`;
       return `"${text.replaceAll('"', '""')}"`;
     };
     const header = [...fields.map(([, label]) => escape(label)), escape("수업 구분")].join(",");
-    const csv = [header, ...filteredRows.map((row) => [...fields.map(([key]) => escape(row[key])), escape(courseGroup(row))].join(","))].join("\r\n");
+    const csv = [header, ...filteredRows.map((row) => [...fields.map(([key]) => escape(key === "timeStatus" ? timeInfo.describe(row).statusText : row[key])), escape(courseGroup(row))].join(","))].join("\r\n");
     const url = URL.createObjectURL(new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" }));
     const link = document.createElement("a");
     link.href = url;
