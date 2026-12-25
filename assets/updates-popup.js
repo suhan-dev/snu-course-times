@@ -1,4 +1,4 @@
-// "What changed" popup for the latest 2027-1 refresh that brought new course information.
+// "What changed" popup for the latest successful 2027-1 check.
 // Data: window.SNU_UPDATES from data/updates.js (written by work/build_github_site_data.py).
 // Shown once per update (localStorage), only while the update is recent; reopen from the
 // "변경 내역" link placed next to #lastUpdated.
@@ -7,9 +7,12 @@
   const FRESH_DAYS = 7;
   const PREVIEW = 6;
   const data = window.SNU_UPDATES;
-  const history = (data && data.history) || [];
-  const latest = history[0];
-  if (!latest) return;
+  const history = data?.history;
+  if (!Array.isArray(history)) return;
+  const meta = window.SNU_PROFESSOR_ASSIGNMENTS?.meta || window.SNU_COURSE_TERM_META?.["2027-1"];
+  const checkedAt = meta?.fetchedAt || history[0]?.at;
+  if (!checkedAt) return;
+  const latest = history[0]?.at === checkedAt ? history[0] : null;
   const onProfessorPage = /\/professors\/?(index\.html)?$/.test(location.pathname);
   const professorsHref = onProfessorPage ? "./" : "./professors/";
   const timetableHref = onProfessorPage ? "../?t=2027-1" : "./?t=2027-1";
@@ -155,17 +158,17 @@
 
   function open() {
     if (document.querySelector(".upPanel[open]")) return;
-    const sections = sectionsFor(latest);
-    const past = history.slice(1, 8);
+    const sections = latest ? sectionsFor(latest) : [];
+    const past = latest ? history.slice(1, 8) : history.slice(0, 7);
     const dialog = document.createElement("dialog");
     dialog.className = "upPanel";
     dialog.setAttribute("aria-labelledby", "upTitle");
     dialog.innerHTML = `
       <header class="upHead">
-        <p class="upEyebrow">${esc(latest.termLabel)} 수강편람</p>
-        <h2 id="upTitle" class="upTitle">새로 바뀐 내용</h2>
-        <p class="upSub">${esc(formatAt(latest.at))} 갱신에서 달라진 점</p>
-        <div class="upChips">${chipsFor(latest.totals).map((c) => `<span class="upChip">${esc(c.label)} <b>${c.n}</b></span>`).join("")}</div>
+        <p class="upEyebrow">${esc(latest?.termLabel || meta?.label || "2027 1학기")} 수강편람</p>
+        <h2 id="upTitle" class="upTitle">${latest ? "새로 바뀐 내용" : "달라진 점 없음"}</h2>
+        <p class="upSub">${esc(formatAt(checkedAt))} ${latest ? "갱신에서 달라진 점" : "KST 확인 기준"}</p>
+        ${latest ? `<div class="upChips">${chipsFor(latest.totals).map((c) => `<span class="upChip">${esc(c.label)} <b>${c.n}</b></span>`).join("")}</div>` : ""}
       </header>
       <div class="upBody">
         ${sections.map(sectionHtml).join("")}
@@ -177,7 +180,9 @@
         <button class="upOk" type="button" autofocus>확인</button>
       </footer>`;
     const close = () => {
-      try { localStorage.setItem(SEEN_KEY, latest.id); } catch {}
+      if (latest) {
+        try { localStorage.setItem(SEEN_KEY, latest.id); } catch {}
+      }
       document.querySelector(".upLink")?.classList.remove("isNew");
       dialog.close();
       dialog.remove();
@@ -211,19 +216,19 @@
     document.head.append(style);
     let seen = "";
     try { seen = localStorage.getItem(SEEN_KEY) || ""; } catch {}
-    const at = parseAt(latest.at);
-    const fresh = at && Date.now() - at.getTime() < FRESH_DAYS * 86400000;
+    const at = latest && parseAt(latest.at);
+    const unseen = at && Date.now() - at.getTime() < FRESH_DAYS * 86400000 && seen !== latest.id;
     const anchor = document.querySelector("#lastUpdatedText, #lastUpdated");
     if (anchor) {
       const link = document.createElement("button");
       link.type = "button";
       link.setAttribute("aria-haspopup", "dialog");
-      link.className = "upLink" + (seen !== latest.id && fresh ? " isNew" : "");
+      link.className = "upLink" + (unseen ? " isNew" : "");
       link.textContent = "변경 내역";
       link.addEventListener("click", open);
       anchor.insertAdjacentElement("afterend", link);
     }
-    if (seen !== latest.id && fresh) open();
+    if (unseen) open();
   }
   window.SNU_showUpdates = open;
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

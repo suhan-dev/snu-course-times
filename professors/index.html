@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko">
+<html lang="ko" data-app-page="professors">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
@@ -32,6 +32,7 @@
     <meta property="og:locale" content="ko_KR" />
     <meta name="theme-color" content="#1c1d20" />
     <link rel="stylesheet" href="../assets/palette.css?v=20261216-rc5" />
+    <script src="../assets/app-view.js?v=20261226-1"></script>
     <script src="../assets/theme.js?v=20261216-rc2"></script>
     <link rel="stylesheet" href="./styles.css?v=20261222-1" />
     <script defer src="../assets/lucide.min.js"></script>
@@ -40,7 +41,7 @@
     <script defer src="./search.js?v=20261216-rc5"></script>
     <script defer src="./app.js?v=20261222-1"></script>
     <script defer src="../data/updates.js?v=20261226001000"></script>
-    <script defer src="../assets/updates-popup.js?v=20261218-1"></script>
+    <script defer src="../assets/updates-popup.js?v=20261226-1"></script>
   </head>
   <body>
     <header class="pageHeader">
@@ -56,7 +57,7 @@
         </div>
       </div>
       <nav aria-label="페이지 메뉴">
-        <a href="../?v=20261216-2" class="button" aria-label="서울대 시간표로 돌아가기"><i data-lucide="calendar-days"></i><span>서울대 시간표</span></a>
+        <a href="../?view=timetable" class="button" aria-label="서울대 시간표로 돌아가기"><i data-lucide="calendar-days"></i><span>서울대 시간표</span></a>
         <a id="sourceLink" class="button" href="https://sugang.snu.ac.kr/sugang/cc/cc100InterfaceSrch.action" target="_blank" rel="noopener" aria-label="공식 수강편람"><i data-lucide="external-link"></i><span>공식 수강편람</span></a>
         <button id="themeButton" class="iconButton" type="button" aria-label="다크모드" title="다크모드"><i data-lucide="moon"></i></button>
       </nav>
@@ -109,6 +110,6 @@
         <footer class="pagination"><span id="resultCount"></span><div><button id="previousPage" class="iconButton" type="button" aria-label="이전 페이지" title="이전 페이지"><i data-lucide="chevron-left"></i></button><span id="pageNumber"></span><button id="nextPage" class="iconButton" type="button" aria-label="다음 페이지" title="다음 페이지"><i data-lucide="chevron-right"></i></button></div></footer>
       </section>
     </main>
-    <dialog id="courseDialog" aria-labelledby="dialogTitle"><div class="dialogHeading"><h2 id="dialogTitle"></h2><button id="closeDialog" class="iconButton" type="button" aria-label="닫기" title="닫기"><i data-lucide="x"></i></button></div><div class="dialogBody"><dl id="dialogDetails"></dl><details id="extraDetails"><summary>수강 제한 · 비고</summary><dl id="dialogExtraDetails"></dl></details></div><a class="button" href="../"><i data-lucide="calendar-days"></i>2027-1 서울대 시간표</a></dialog>
+    <dialog id="courseDialog" aria-labelledby="dialogTitle"><div class="dialogHeading"><h2 id="dialogTitle"></h2><button id="closeDialog" class="iconButton" type="button" aria-label="닫기" title="닫기"><i data-lucide="x"></i></button></div><div class="dialogBody"><dl id="dialogDetails"></dl><details id="extraDetails"><summary>수강 제한 · 비고</summary><dl id="dialogExtraDetails"></dl></details></div><a class="button" href="../?t=2027-1"><i data-lucide="calendar-days"></i>2027-1 서울대 시간표</a></dialog>
   </body>
 </html>

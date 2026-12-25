@@ -7,7 +7,7 @@ const parked = new Map();
 let smallPanel = "week";
 let detailKey = "";
 let installEvent = null;
-const standaloneMode = matchMedia("(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui), (display-mode: window-controls-overlay)");
+const { standaloneMode, loadPanel, savePanel } = window.SNUAppView;
 
 function updateInstallation() {
   const inApp = smallScreen.matches && (standaloneMode.matches || navigator.standalone === true);
@@ -65,6 +65,7 @@ function displayPanel(panel) {
   if(panel!=="manage")libraryEditing=false;
   if(panel!=="list")resetCourseFlash();
   smallPanel=panel;
+  savePanel(panel);
   document.documentElement.dataset.panel=panel;
   byId("meetingInfo").hidden=true;
   document.querySelectorAll("#smallTabs button").forEach(btn=>{
@@ -127,6 +128,7 @@ function showDetailSheet(row) {
 }
 
 function initSmallScreen() {
+  smallPanel=viewingShare?"week":loadPanel();
   // Safari also emits GestureEvents for viewport pinches.
   const preventWeekZoom = (event) => {
     if (smallScreen.matches && touchInput.matches && smallPanel === "week") event.preventDefault();
