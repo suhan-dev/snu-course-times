@@ -894,6 +894,9 @@ html[data-pointer-input] #courseResults .rowInfo:focus .rowCourse { text-decorat
 .courseBlock.fitTitleSmall strong,.courseBlock.compactLabels strong {font-size:11px;line-height:13px;letter-spacing:0;}
 .courseBlock.compactLabels {gap:0;padding-block:0;}
 .courseBlock.compactLabels .professorName {font-size:10.5px;line-height:12px;letter-spacing:0;}
+.courseBlock .courseRoom {font-size:11px;line-height:13px;letter-spacing:0;opacity:.85;}
+.courseBlock.compactLabels .courseRoom {font-size:10px;line-height:11px;}
+.courseBlock.oneLine .courseRoom:before {content:" · ";white-space:pre;}
 .courseBlock.professorOnly {justify-content:center;}
 .courseBlock.professorOnly strong {display:none;}
 .courseBlock.wrapProfessor {padding-inline:1px;text-align:center;}

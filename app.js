@@ -1578,13 +1578,14 @@ function downloadTimetableImage() {
           ctx.fillText(title,x+9,y+rowH/2,titleWidth);
         } else ctx.fillText(prof,x+w/2,y+rowH/2,usable);
       } else if (prof) {
+        const showRoom=Boolean(room)&&rowH>=76;
         if (!fitsName) ctx.font="650 19px system-ui,sans-serif";
-        ctx.fillText(title,x+w/2,y+rowH/2-(rowH>=100?25:13),usable);
+        ctx.fillText(title,x+w/2,y+rowH/2-(showRoom||rowH>=100?25:13),usable);
         ctx.font="500 19px system-ui,sans-serif";
-        ctx.fillText(ctx.measureText(who).width<=usable?who:prof,x+w/2,y+rowH/2+(rowH>=100?2:13),usable);
-        if (rowH>=100) {
+        ctx.fillText(prof,x+w/2,y+rowH/2+(showRoom||rowH>=100?2:13),usable);
+        if (showRoom||rowH>=100) {
           ctx.font="500 17px system-ui,sans-serif";
-          ctx.fillText(group.label.replace("~","–"),x+w/2,y+rowH/2+26,usable);
+          ctx.fillText(showRoom?room:group.label.replace("~","–"),x+w/2,y+rowH/2+26,usable);
         }
       } else if (!fitsName) {
         const lines=[];

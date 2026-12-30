@@ -29,8 +29,7 @@ function meetingRoom(row,block) {
 }
 
 function calendarMeta(row,block) {
-  const solo=block.lanes===1 && !block.overlaps?.length;
-  return [publicLabel(row.professor),solo ? meetingRoom(row,block) : ""];
+  return [publicLabel(row.professor),meetingRoom(row,block)];
 }
 
 function meetingSummary(row) {
@@ -292,15 +291,17 @@ function drawMeetings(meetings,previewKey=null) {
       for(const [property,value] of Object.entries({fill,ink,night,light})) btn.style.setProperty("--course-"+property,value);
       btn.setAttribute("aria-label",describeMeeting(group,row));
       btn.title=btn.getAttribute("aria-label");
-      const strong=document.createElement("strong"), teacher=document.createElement("span");
+      const strong=document.createElement("strong"), teacher=document.createElement("span"), room=document.createElement("span");
       strong.textContent=row.courseName;
       teacher.className="professorName";
-      teacher.textContent=[prof,place].filter(Boolean).join(" · ");
+      teacher.textContent=prof;
+      teacher.hidden=!prof;
+      room.className="courseRoom";
+      room.textContent=place;
+      room.hidden=!place || (singleLine && Boolean(prof));
       btn.dataset.room=place;
       btn.dataset.prof=prof;
-      // Reserve the same baseline for a missing instructor without a placeholder.
-      teacher.hidden=singleLine && !teacher.textContent;
-      btn.append(strong,teacher);
+      btn.append(strong,teacher,room);
       btn.addEventListener("click",()=>{
         const info=document.querySelector("#meetingInfo");
         const toggle=info.anchor===btn&&!info.hidden;
@@ -322,7 +323,8 @@ function fitCourseLabels() {
   for(const button of buttons) {
     const name=button.querySelector("strong");
     const meta=button.querySelector(".professorName");
-    const {prof,room}=button.dataset;
+    const room=button.querySelector(".courseRoom");
+    const {prof}=button.dataset;
     const height=button.clientHeight;
     const slim=button.classList.contains("slim");
     const oneLine=button.classList.contains("oneLine");
@@ -330,11 +332,19 @@ function fitCourseLabels() {
     const fitsHeight=()=>button.scrollHeight<=height+1;
     if (prof) {
       if (overflows(name)) button.classList.add("fitTitleSmall");
-      if (room && (overflows(meta) || overflows(name) || !fitsHeight())) meta.textContent=prof;
+      if (!fitsHeight() && !room.hidden) {
+        button.classList.add("compactLabels");
+        if (!fitsHeight()) {
+          room.hidden=true;
+          button.classList.remove("compactLabels");
+        }
+      }
       // Short mobile blocks can still fit two compact lines.
       if (oneLine && overflows(name)) {
         button.classList.remove("oneLine");
         button.classList.add("compactLabels");
+        room.hidden=!room.textContent;
+        if (!fitsHeight()) room.hidden=true;
         if (!fitsHeight()) {
           button.classList.remove("compactLabels");
           button.classList.add("oneLine");
@@ -344,7 +354,7 @@ function fitCourseLabels() {
       if (overflows(meta)) button.classList.add("compactLabels");
       if (!fitsHeight() || (button.classList.contains("oneLine") && name.clientWidth<12) || slim || overflows(meta)) {
         button.classList.add("professorOnly","compactLabels");
-        meta.textContent=prof;
+        room.hidden=true;
         if (overflows(meta)) {
           button.classList.remove("oneLine");
           button.classList.add("wrapProfessor");
@@ -359,8 +369,8 @@ function fitCourseLabels() {
       const lines=Math.max(1,Math.floor((height-4)/parseFloat(getComputedStyle(name).lineHeight)));
       button.style.setProperty("--title-lines",String(Math.min(4,lines)));
     }
-    if (!room || slim || overflows(meta) || !fitsHeight()) meta.hidden=true;
-    if (meta.hidden && button.classList.contains("wrapName")) button.classList.add("titleOnly");
+    if (slim || overflows(room) || !fitsHeight()) room.hidden=true;
+    if (room.hidden && button.classList.contains("wrapName")) button.classList.add("titleOnly");
   }
 }
 
