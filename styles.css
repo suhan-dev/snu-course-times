@@ -133,6 +133,9 @@ svg.lucide { width:16px; height:16px; flex:none; }
 .courseBlock.oneLine strong { flex:0 1 auto;font-size:12.5px;display:block;white-space:nowrap; }
 .oneLine .professorName { max-width:48%;font-size:12px; }
 .oneLine .professorName:before { content:" · ";white-space:pre; }
+.courseBlock.oneLine[data-prof]:not([data-prof=""]) { gap:4px; }
+.courseBlock.oneLine[data-prof]:not([data-prof=""]) .professorName { max-width:100%; }
+.courseBlock.oneLine[data-prof]:not([data-prof=""]) .professorName:before { content:none; }
 .courseBlock.related { filter:brightness(.96) saturate(1.16); }
 .courseBlock:focus-visible { outline-offset:-2px; }
 .isPoint .courseBlock strong:before { content:"교시 "; }
@@ -442,7 +445,7 @@ body .upPanel { --up-accent:var(--accent); }
 }
 
 :root[data-look=D] .courseBlock:not(.narrow) { padding-inline:9px;gap:3px; }
-:root[data-look=D] .courseBlock:not(.narrow) strong {font-size:13.5px;letter-spacing:-.02em;}
+:root[data-look=D] .courseBlock:not(.narrow):not(.fitTitleSmall):not(.compactLabels) strong {font-size:13.5px;letter-spacing:-.02em;}
 :root[data-theme=dark][data-look=D] .meeting:not(.candidateSlot) .courseBlock .professorName {
   color:color-mix(in srgb,var(--course-light) 80%,var(--course-night));
   opacity:1;
@@ -584,7 +587,7 @@ dialog::backdrop { background:rgb(8 10 14/.44); }
   .courseBlock .professorName.stackMeta {gap:1px;}
   .courseBlock .professorName.stackMeta span {font-size:10.5px;letter-spacing:-.03em;}
   .courseBlock:not(.oneLine):not(.slim) {text-align:center; padding-inline:2px!important;}
-  .courseBlock:not(.narrow) strong {font-size:12px!important;}
+  .courseBlock:not(.narrow):not(.fitTitleSmall):not(.compactLabels) strong {font-size:12px!important;}
   .courseBlock:not(.narrow) .professorName {font-size:11px;}
   html[data-panel=list] .mobileHeading,html[data-panel=list] .assignmentLink,html[data-panel=manage] .assignmentLink{display:none;}
   html[data-panel=list] #mobileSearch {display:block;}
@@ -888,3 +891,10 @@ html[data-pointer-input] #courseResults .rowInfo:focus .rowCourse { text-decorat
   border-radius:inherit;pointer-events:none;
 }
 @media(max-width:759px) { .timeStatus { font-size:12px; } }
+.courseBlock.fitTitleSmall strong,.courseBlock.compactLabels strong {font-size:11px;line-height:13px;letter-spacing:0;}
+.courseBlock.compactLabels {gap:0;padding-block:0;}
+.courseBlock.compactLabels .professorName {font-size:10.5px;line-height:12px;letter-spacing:0;}
+.courseBlock.professorOnly {justify-content:center;}
+.courseBlock.professorOnly strong {display:none;}
+.courseBlock.wrapProfessor {padding-inline:1px;text-align:center;}
+.courseBlock.wrapProfessor .professorName {white-space:normal;overflow-wrap:anywhere;font-size:10px;line-height:11px;}

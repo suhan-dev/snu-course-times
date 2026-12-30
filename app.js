@@ -1560,13 +1560,33 @@ function downloadTimetableImage() {
       ctx.clip();
       ctx.fillStyle=courseTints[color][dark?3:1];ctx.textAlign="center";ctx.textBaseline="middle";
       const title=(group.point?"교시 ":"")+row.courseName;
-      const who=calendarMeta(row,group).filter(Boolean).join(" · ");
+      const [prof,room]=calendarMeta(row,group);
+      const who=[prof,room].filter(Boolean).join(" · ");
       const usable = Math.max(4,w-18);
       ctx.font="650 23px system-ui,sans-serif";
       const fitsName=ctx.measureText(title).width<=usable;
       const together=[title,who].filter(Boolean).join(" · ");
       const compact=rowH<58;
-      if (!fitsName) {
+      if (prof && compact) {
+        ctx.font="500 17px system-ui,sans-serif";
+        const profWidth=ctx.measureText(prof).width;
+        const titleWidth=usable-profWidth-8;
+        if (titleWidth>=24 && rowH>=24) {
+          ctx.textAlign="right";
+          ctx.fillText(prof,x+w-9,y+rowH/2);
+          ctx.textAlign="left";ctx.font="650 17px system-ui,sans-serif";
+          ctx.fillText(title,x+9,y+rowH/2,titleWidth);
+        } else ctx.fillText(prof,x+w/2,y+rowH/2,usable);
+      } else if (prof) {
+        if (!fitsName) ctx.font="650 19px system-ui,sans-serif";
+        ctx.fillText(title,x+w/2,y+rowH/2-(rowH>=100?25:13),usable);
+        ctx.font="500 19px system-ui,sans-serif";
+        ctx.fillText(ctx.measureText(who).width<=usable?who:prof,x+w/2,y+rowH/2+(rowH>=100?2:13),usable);
+        if (rowH>=100) {
+          ctx.font="500 17px system-ui,sans-serif";
+          ctx.fillText(group.label.replace("~","–"),x+w/2,y+rowH/2+26,usable);
+        }
+      } else if (!fitsName) {
         const lines=[];
         let line="";
         for (const ch of title) {

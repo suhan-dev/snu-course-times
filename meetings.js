@@ -319,7 +319,6 @@ function drawMeetings(meetings,previewKey=null) {
 
 function fitCourseLabels() {
   const buttons=[...els.dayColumns.querySelectorAll(".courseBlock")];
-  // Test the actual font and available width. A missing room must leave no separator.
   for(const button of buttons) {
     const name=button.querySelector("strong");
     const meta=button.querySelector(".professorName");
@@ -327,40 +326,41 @@ function fitCourseLabels() {
     const height=button.clientHeight;
     const slim=button.classList.contains("slim");
     const oneLine=button.classList.contains("oneLine");
-    const tooLong=name.scrollWidth>name.clientWidth+0.5;
-    if (slim || tooLong || oneLine && button.scrollWidth>button.clientWidth) {
-      meta.textContent=room;
-      meta.hidden=!room;
+    const overflows=element=>element.scrollWidth>element.clientWidth+1;
+    const fitsHeight=()=>button.scrollHeight<=height+1;
+    if (prof) {
+      if (overflows(name)) button.classList.add("fitTitleSmall");
+      if (room && (overflows(meta) || overflows(name) || !fitsHeight())) meta.textContent=prof;
+      // Short mobile blocks can still fit two compact lines.
+      if (oneLine && overflows(name)) {
+        button.classList.remove("oneLine");
+        button.classList.add("compactLabels");
+        if (!fitsHeight()) {
+          button.classList.remove("compactLabels");
+          button.classList.add("oneLine");
+        }
+      }
+      if (overflows(name)) button.classList.add("fitTitleSmall");
+      if (overflows(meta)) button.classList.add("compactLabels");
+      if (!fitsHeight() || (button.classList.contains("oneLine") && name.clientWidth<12) || slim || overflows(meta)) {
+        button.classList.add("professorOnly","compactLabels");
+        meta.textContent=prof;
+        if (overflows(meta)) {
+          button.classList.remove("oneLine");
+          button.classList.add("wrapProfessor");
+          if (meta.getBoundingClientRect().height>height) button.classList.remove("wrapProfessor");
+        }
+      }
+      continue;
+    }
+    if (slim || overflows(name)) {
       button.classList.remove("oneLine");
       button.classList.add("wrapName");
       const lines=Math.max(1,Math.floor((height-4)/parseFloat(getComputedStyle(name).lineHeight)));
       button.style.setProperty("--title-lines",String(Math.min(4,lines)));
-      if (slim || meta.scrollWidth>meta.clientWidth || button.scrollHeight>height+1) meta.hidden=true;
-      if (meta.hidden)button.classList.add("titleOnly");
-      continue;
     }
-    if (!meta.hidden && meta.scrollWidth>meta.clientWidth) {
-      if (prof && room && !oneLine) {
-        meta.classList.add("tightMeta");
-        if(meta.scrollWidth<=meta.clientWidth && button.scrollHeight<=height+1)continue;
-        meta.classList.remove("tightMeta");
-        meta.replaceChildren();
-        const who=document.createElement("span"),where=document.createElement("span");
-        who.textContent=prof;where.textContent=room;
-        meta.classList.add("stackMeta");
-        meta.append(who,where);
-        if (button.scrollHeight>height+1 || who.scrollWidth>who.clientWidth || where.scrollWidth>where.clientWidth) {
-          meta.classList.remove("stackMeta");
-          meta.textContent=prof;
-          if(meta.scrollWidth>meta.clientWidth)meta.textContent=room;
-        }
-      }
-      if (meta.scrollWidth>meta.clientWidth+1) {
-        if(oneLine)meta.hidden=true;
-        else meta.textContent="";
-      }
-    }
-    if(button.scrollHeight>height+1)meta.hidden=true;
+    if (!room || slim || overflows(meta) || !fitsHeight()) meta.hidden=true;
+    if (meta.hidden && button.classList.contains("wrapName")) button.classList.add("titleOnly");
   }
 }
 
