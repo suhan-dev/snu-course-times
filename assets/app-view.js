@@ -34,8 +34,18 @@
       }
     } catch {}
   }
+  // The faculty page installs as its own app, and on Android both apps share this storage.
+  // Its windows must not change which page the timetable app resumes.
+  const facultyKey = "snu-course-times:faculty-app";
+  let facultyApp = false;
+  try {
+    if (page === "professors" && new URLSearchParams(location.search).get("app") === "professors") {
+      sessionStorage.setItem(facultyKey, "1");
+    }
+    facultyApp = sessionStorage.getItem(facultyKey) === "1";
+  } catch {}
   function rememberPage() {
-    if (!installed()) return;
+    if (!installed() || facultyApp) return;
     try { localStorage.setItem(pageKey, page); } catch {}
   }
   rememberPage();

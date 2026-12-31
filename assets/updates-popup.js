@@ -228,7 +228,8 @@
       link.addEventListener("click", open);
       anchor.insertAdjacentElement("afterend", link);
     }
-    if (unseen) open();
+    // The faculty page may be showing its greeting or install guide first (assets/welcome.js).
+    if (unseen) Promise.resolve(window.SNUWelcome?.done).then(open);
   }
   window.SNU_showUpdates = open;
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

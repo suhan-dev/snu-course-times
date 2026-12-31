@@ -1,9 +1,12 @@
 {
   "name": "서울대 교수배정",
   "short_name": "서울대 교수배정",
-  "start_url": "./?v=20261216-2",
-  "scope": "./",
-  "display": "browser",
+  "description": "서울대학교 과목과 학과별로 담당교수와 배정 현황을 확인합니다.",
+  "lang": "ko-KR",
+  "id": "/snu-course-times/professors/",
+  "start_url": "./?app=professors",
+  "scope": "../",
+  "display": "standalone",
   "background_color": "#1c1d20",
   "theme_color": "#1c1d20",
   "icons": [
