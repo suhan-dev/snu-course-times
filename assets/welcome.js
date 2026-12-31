@@ -8,6 +8,8 @@
   const WELCOME_UNTIL = Date.parse("2027-01-04T00:00:00+09:00");
   const INSTALL_KEY = "snuInstallGuide";
   const BG = "#1c1e1f"; // the edge color of greeting-2027.webp
+  const scriptUrl = document.currentScript.src;
+  const asset = (name) => new URL(name, scriptUrl).href;
 
   const ua = navigator.userAgent;
   const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -126,7 +128,10 @@
 
   // Leave a messenger's built-in browser, which cannot install anything.
   function openOutside() {
-    const url = `${location.origin}${location.pathname}?install=1`;
+    const target = new URL(location.href);
+    target.searchParams.set("install", "1");
+    if (!ios) target.hash = "";
+    const url = target.href;
     location.href = ios
       ? `kakaotalk://web/openExternal?url=${encodeURIComponent(url)}`
       : `intent://${url.replace(/^https?:\/\//, "")}#Intent;scheme=https;package=com.android.chrome;end`;
@@ -139,7 +144,7 @@
       dialog.tabIndex = -1;
       dialog.setAttribute("aria-label", "새해 인사");
       dialog.innerHTML = `<div class="nyStage">
-        <img src="../assets/greeting-2027.webp" width="1080" height="1350" fetchpriority="high" alt="2027 새해 복 많이 받으세요. 시간표 위에 올라선 양 뒤로 새해 첫 해가 떠오르는 그림" />
+        <img src="${asset("greeting-2027.webp")}" width="1080" height="1350" fetchpriority="high" alt="2027 새해 복 많이 받으세요. 시간표 위에 올라선 양 뒤로 새해 첫 해가 떠오르는 그림" />
         <button class="nyClose" type="button" aria-label="닫고 사이트로 들어가기">${icons.x}</button>
       </div>`;
       const finish = (seen) => {
@@ -147,6 +152,7 @@
         dialog.remove();
         resolve();
       };
+      dialog.querySelector("img").addEventListener("load", () => markSeen(GREETING_KEY), { once: true });
       dialog.querySelector("img").addEventListener("error", () => finish(false));
       dialog.querySelector(".nyClose").addEventListener("click", () => dialog.close());
       dialog.addEventListener("close", () => finish(true));
@@ -164,7 +170,7 @@
       dialog.tabIndex = -1;
       dialog.setAttribute("aria-labelledby", "inTitle");
       dialog.innerHTML = `<header class="inHead">
-          <img src="../assets/icons/icon-192.png?v=3" width="52" height="52" alt="" />
+          <img src="${asset("icons/icon-192.png?v=3")}" width="52" height="52" alt="" />
           <div><h2 id="inTitle">웹앱으로 설치할 수 있습니다</h2><p>홈 화면 아이콘으로 바로 열 수 있습니다.</p></div>
         </header>
         <div class="inBody"></div>
@@ -186,6 +192,7 @@
           foot.replaceChildren(button("나중에", false, close), button("설치", true, async () => {
             const event = installPrompt;
             installPrompt = null;
+            window.dispatchEvent(new CustomEvent("snu-install-prompt-used", { detail: event }));
             try { await event.prompt(); await event.userChoice; } catch {}
             close();
           }));
@@ -221,7 +228,8 @@
     style.textContent = css;
     document.head.append(style);
     if (greet) await showGreeting();
-    if (guide) await showGuide();
+    if (guide && (direct || unseen(INSTALL_KEY))) await showGuide();
+    else guideDone = true;
   }
   window.SNUWelcome = { done: run() };
 })();

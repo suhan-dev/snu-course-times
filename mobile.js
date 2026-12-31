@@ -25,6 +25,11 @@ window.addEventListener("appinstalled",()=>{
   installEvent=null;
   byId("installSection").hidden=true;
 });
+window.addEventListener("snu-install-prompt-used",event=>{
+  if (installEvent!==event.detail) return;
+  installEvent=null;
+  updateInstallation();
+});
 
 function park(element,target) {
   if(!element || parked.has(element))return;
