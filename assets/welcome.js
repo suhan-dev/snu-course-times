@@ -4,6 +4,7 @@
 // Other automatic popups wait for SNUWelcome.done (assets/updates-popup.js).
 (function () {
   const GREETING_KEY = "snuGreeting:2027";
+  const GREETING_FROM = Date.parse("2027-01-01T00:00:00+09:00"); // the install guide waits too, so it still comes second
   const GREETING_UNTIL = Date.parse("2027-02-01T00:00:00+09:00");
   const INSTALL_KEY = "snuInstallGuide";
   const BG = "#1c1e1f"; // the edge color of greeting-2027.webp
@@ -37,8 +38,9 @@
   // An app just added on iOS starts with empty storage; its owner has seen the greeting in Safari.
   if (direct || (installed && store?.length === 0)) markSeen(GREETING_KEY);
 
-  const greet = unseen(GREETING_KEY) && Date.now() < GREETING_UNTIL;
-  const guide = direct || ((ios || android) && !installed && unseen(INSTALL_KEY));
+  const started = Date.now() >= GREETING_FROM;
+  const greet = started && unseen(GREETING_KEY) && Date.now() < GREETING_UNTIL;
+  const guide = direct || (started && (ios || android) && !installed && unseen(INSTALL_KEY));
 
   let installPrompt = null;
   let guideDone = !guide;
